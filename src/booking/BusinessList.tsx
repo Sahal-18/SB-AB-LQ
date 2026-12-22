@@ -3,6 +3,13 @@ import { supabase } from '../lib/supabase';
 import { db } from '../lib/db';
 import { useCached } from '../lib/useCached';
 import type { Business } from '../lib/types';
+import { categories, type BusinessType } from './categories';
+
+interface Props {
+  category: BusinessType;
+  onBack: () => void;
+  onSelect: (b: Business) => void;
+}
 
 type Point = { lat: number; lng: number };
 
@@ -12,8 +19,10 @@ function km(a: Point, b: Point) {
     Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(r(b.lng - a.lng) / 2) ** 2;
   return 12742 * Math.asin(Math.sqrt(h));
 }
-
-export default function BusinessList({ onSelect }: { onSelect: (b: Business) => void }) {
+// "09:00:00" -> "9:00 am"
+const clock = (t: string) =>
+  new Date(`2000-01-01T${t}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+export default function BusinessList({ category, onBack, onSelect }: Props) {
   const { rows, loading, error } = useCached<Business>(
     () => db.businesses.toArray(),
     () => supabase.from('businesses').select('*').order('name'),
@@ -39,12 +48,15 @@ export default function BusinessList({ onSelect }: { onSelect: (b: Business) => 
     );
   }
 
-  let list = rows.filter((b) => b.city.toLowerCase().includes(city.trim().toLowerCase()));
+  let list = rows.filter((b) => b.type === category && b.city.toLowerCase().includes(city.trim().toLowerCase()));
   if (here) list = [...list].sort((a, b) => km(here, a) - km(here, b));
 
   return (
     <main className="sb">
-      <h1>Book a slot</h1>
+      <button type="button" className="sb-back" onClick={onBack}>← Back</button>
+      <header className="sb-header">
+        <h1>{categories.find((c) => c.type === category)?.title}</h1>
+      </header>
       <div className="sb-tools">
         <label>City
           <input type="search" value={city} onChange={(e) => setCity(e.target.value)} />
@@ -55,9 +67,10 @@ export default function BusinessList({ onSelect }: { onSelect: (b: Business) => 
       <ul>
         {list.map((b) => (
           <li key={b.id}>
-            <button type="button" className="sb-row" onClick={() => onSelect(b)}>
+            <button type="button" className="sb-card" onClick={() => onSelect(b)}>
               <strong>{b.name}</strong>
-              <span>{b.city}{here && `, ${km(here, b).toFixed(1)} km`}</span>
+             <span>{b.city}{here && `, ${km(here, b).toFixed(1)} km`}</span>
+             <span>Open {clock(b.open_time)} to {clock(b.close_time)}</span>
             </button>
           </li>
         ))}

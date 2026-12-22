@@ -1,3 +1,5 @@
+/// <reference lib="webworker" />
+/// <reference types="vite/client" />
 import { precacheAndRoute, createHandlerBoundToURL, cleanupOutdatedCaches } from 'workbox-precaching'
 import { NavigationRoute, registerRoute } from 'workbox-routing'
 import { clientsClaim } from 'workbox-core'
