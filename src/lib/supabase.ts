@@ -3,5 +3,8 @@ import { createClient } from '@supabase/supabase-js'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 
-// null until the env vars are set, so the first deploy still loads
-export const supabase = url && key ? createClient(url, key) : null
+if (!url || !key) {
+  throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY. Add them to your .env file.')
+}
+
+export const supabase = createClient(url, key)

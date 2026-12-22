@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
 
+
 export interface OutboxItem {
   id: number
   type: string
