@@ -1,0 +1,8 @@
+.sb { max-width: 32rem; margin: 0 auto; padding: 1rem; font-family: system-ui, sans-serif; }
+.sb ul { list-style: none; padding: 0; }
+.sb li { border-bottom: 1px solid #8886; }
+.sb button, .sb input { font: inherit; min-height: 44px; padding: 0 .75rem; }
+.sb-tools { display: flex; gap: .5rem; align-items: end; }
+.sb-tools label { display: grid; flex: 1; }
+.sb .sb-row { display: grid; width: 100%; text-align: left; padding: .75rem 0; background: none; border: 0; color: inherit; cursor: pointer; }
+.sb :focus-visible { outline: 3px solid #0a7d66; outline-offset: 2px; }

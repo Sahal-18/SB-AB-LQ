@@ -1,25 +1,10 @@
-import Dexie, { type EntityTable } from 'dexie'
+import Dexie, { type Table } from 'dexie';
+import type { Business, Service } from './types';
 
-
-export interface OutboxItem {
-  id: number
-  type: string
-  createdAt: number
-}
-
-export interface Booking {
-  id: string
-  businessId: string
-  startsAt: string
-}
-
+// Shared database: add the write queue here with db.version(2)
 export const db = new Dexie('slotbook') as Dexie & {
-  outbox: EntityTable<OutboxItem, 'id'>
-  bookings: EntityTable<Booking, 'id'>
-}
+  businesses: Table<Business, string>;
+  services: Table<Service, string>;
+};
+db.version(1).stores({ businesses: 'id', services: 'id, business_id' });
 
-// outbox: writes made offline, replayed on Day 2
-db.version(1).stores({
-  outbox: '++id, type, createdAt',
-  bookings: 'id, businessId, startsAt'
-})
