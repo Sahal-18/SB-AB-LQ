@@ -65,3 +65,12 @@ body { margin: 0; background: #f6f8f7; color: var(--ink); }
 .sb-inner .sb-grid { grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr)); gap: .75rem; }
 .sb-inner .sb .sb-grid button { min-height: 3.5rem; }
 .sb-footer { padding: 1.25rem; text-align: center; font-size: .9rem; color: var(--muted); border-top: 1px solid var(--line); background: #fff; }
+
+.sb.sb-auth { max-width: 28rem; }
+.sb-auth form, .sb-auth label { display: grid; gap: .4rem; }
+.sb-auth form { gap: 1rem; margin-bottom: .75rem; }
+.sb-auth fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; border: 0; padding: 0; margin: 0; }
+.sb-auth input, .sb-auth select { width: 100%; min-height: 46px; box-sizing: border-box; font: inherit; border: 1px solid var(--line); border-radius: .75rem; padding: 0 1rem; background: #fff; }
+.sb-auth button[aria-pressed="true"], .sb-auth form > button:last-child { background: var(--green); border-color: var(--green); color: #fff; }
+.sb-auth > button { width: 100%; }
+.sb-signout { display: block; margin: 1rem auto; min-height: 44px; padding: 0 1.5rem; border: 1px solid #0f5c46; border-radius: .6rem; background: #fff; color: #0f5c46; font: inherit; cursor: pointer; }

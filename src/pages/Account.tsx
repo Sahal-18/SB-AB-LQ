@@ -4,7 +4,8 @@ import { supabase } from '../lib/supabase'
 import Staff from './Staff'
 import Admin from './Admin'
 import './queue.css'
-
+import BookingFlow from '../booking/BookingFlow'
+import '../booking/booking.css'
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
 export default function Account() {
@@ -67,18 +68,23 @@ export default function Account() {
     if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
     if (me.role === 'admin') return <Admin />
     if (me.role === 'shop') return <Staff businessId={me.shopId} />
-    return (
-      <main className="sb-queue">
-        <h1>Welcome, {me.name}</h1>
-        <a href="/">Go to SlotBook</a>
-        <button onClick={() => void supabase.auth.signOut()}>Sign out</button>
-      </main>
+        return (
+      <>
+        <BookingFlow />
+        <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+      </>
     )
+    
   }
 
   return (
-    <main className="sb-queue">
-      <h1>{mode === 'login' ? 'Sign in' : 'Register'}</h1>
+        <div className="sb-home">
+    <header className="sb-bar"><strong>SlotBook</strong></header>
+    <main className="sb sb-auth">
+      <header className="sb-header">
+        <h1>{mode === 'login' ? 'Sign in' : 'Register'}</h1>
+        <p>Book your slot, arrive just in time.</p>
+      </header>
       <form onSubmit={submit}>
         {mode === 'register' && <>
           <fieldset>
@@ -121,6 +127,7 @@ export default function Account() {
       <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage('') }}>
         {mode === 'login' ? 'Create an account' : 'I already have an account'}
       </button>
-    </main>
+     </main>
+    </div>
   )
 }
