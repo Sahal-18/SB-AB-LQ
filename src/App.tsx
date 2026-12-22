@@ -1,5 +1,9 @@
-import BookingFlow from './booking/BookingFlow';
+import Account from './pages/Account'
+
+
 
 export default function App() {
-  return <BookingFlow />;
+ // return <BookingFlow />;
+if (new URLSearchParams(location.search).get('view') === 'login') 
+  return <Account />
 }
