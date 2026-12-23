@@ -22,7 +22,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [done, setDone] = useState<{ id: string; slot: Slot } | null>(null);
+  const [done, setDone] = useState<{ id: string; slot: Slot; queued: boolean } | null>(null);
   const nameOk = validName.test(name.trim());
 
   useEffect(() => {
@@ -32,6 +32,11 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     setNotice('');
     const end = new Date(day);
     end.setDate(end.getDate() + 1);
+    if (!navigator.onLine) {
+      setBooked([]);
+      setNotice('You are offline. Showing the slot layout; the booking will be saved on this device and synced when you are back online.');
+      return () => { live = false; };
+    }
     supabase.from('bookings').select('starts_at, ends_at')
       .eq('business_id', business.id).neq('status', 'cancelled')
       .gte('starts_at', day.toISOString()).lt('starts_at', end.toISOString())
@@ -52,8 +57,8 @@ export default function SlotPicker({ business, service, onBack }: Props) {
       const result = await saveBooking({
         id, business_id: business.id, service_id: service.id, customer_name: name.trim(),
         starts_at: slot.start.toISOString(), ends_at: slot.end.toISOString(),
-      });
-      if (result.ok) setDone({ id, slot });
+      }, { businessName: business.name, serviceName: service.name });
+      if (result.ok) setDone({ id, slot, queued: result.queued });
       else setMessage(result.message);
     } catch {
       setMessage('Could not save the booking. Please try again.');
@@ -66,8 +71,10 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     return (
       <main className="sb">
         <header className="sb-header" role="status">
-          <h1>Booking saved</h1>
-          <p>Your token appears in My bookings after it syncs.</p>
+          <h1>{done.queued ? 'Booking saved on this device' : 'Booking saved'}</h1>
+          <p>{done.queued
+            ? 'You are offline. This booking is queued and will sync automatically when you are back online. A token will appear after sync.'
+            : 'Your token appears in My bookings after it syncs.'}</p>
         </header>
         <p><strong>{service.name}</strong> at {business.name}<br />
           {dayName(done.slot.start)}, {timeName(done.slot.start)}</p>

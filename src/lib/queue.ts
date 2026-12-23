@@ -16,7 +16,8 @@ export interface Booking {
 
 type Cached = { id: string; day: string; rows: Booking[] }
 
-const cache = new Dexie('slotbook-queue') as Dexie & { queues: Table<Cached, string> }
+// Separate name from queueWrite.ts (which also used slotbook-queue) to avoid Dexie schema conflicts
+const cache = new Dexie('slotbook-queue-cache') as Dexie & { queues: Table<Cached, string> }
 cache.version(1).stores({ queues: 'id' })
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })

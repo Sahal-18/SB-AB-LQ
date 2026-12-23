@@ -1,5 +1,6 @@
 import { supabase } from './supabase';
-import { queueWrite } from './queueWrite'; // use your team's actual path
+import { queueWrite } from './queueWrite';
+import { rememberBooking } from './myBookings';
 
 export interface NewBooking {
   id: string;
@@ -10,10 +11,13 @@ export interface NewBooking {
   ends_at: string;
 }
 
-export async function saveBooking(booking: NewBooking) {
+export async function saveBooking(
+  booking: NewBooking,
+  meta: { businessName: string; serviceName: string }
+) {
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
-  if (!userId) return { ok: false, message: 'Sign in to book.' };
+  if (!userId) return { ok: false as const, queued: false, message: 'Sign in to book.' };
 
   const { id, ...values } = booking;
   await queueWrite({
@@ -21,5 +25,16 @@ export async function saveBooking(booking: NewBooking) {
     values: { ...values, user_id: userId },
     label: `Booking at ${new Date(values.starts_at).toLocaleString('en-IN')}`,
   });
-  return { ok: true, message: '' };
+  rememberBooking({
+    id,
+    business_id: booking.business_id,
+    businessName: meta.businessName,
+    serviceName: meta.serviceName,
+    starts_at: booking.starts_at,
+    token: 0,
+    customerName: booking.customer_name,
+    status: 'booked',
+    queued: true,
+  });
+  return { ok: true as const, queued: !navigator.onLine, message: '' };
 }
