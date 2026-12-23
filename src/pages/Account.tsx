@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import Staff from './Staff'
+import ShopDashboard from './ShopDashboard'
 import './queue.css'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
@@ -74,8 +74,7 @@ export default function Account() {
 if (session) {
   if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
   if (me.role === 'admin') return <AdminLayout name={me.name} />
-  if (me.role === 'shop') return <Layout><Staff businessId={me.shopId} /></Layout>
-  
+if (me.role === 'shop') return <Layout><ShopDashboard businessId={me.shopId!} /></Layout>  
   return (
     <Layout>
       <BookingFlow />

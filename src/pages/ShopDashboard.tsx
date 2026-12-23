@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { signOut } from '../lib/signOut'
 import Staff from './Staff'
 import ShopBookings from './ShopBookings'
-import { signOut } from '../lib/signOut'
 import './queue.css'
 
 const LOOKS = {
@@ -12,6 +12,7 @@ const LOOKS = {
 }
 type Shop = { name: string; type: keyof typeof LOOKS }
 type Service = { id: string; name: string; duration_min: number; price: number }
+const TABS = ['Services', 'Bookings', 'Queue'] as const
 
 function Services({ businessId, example }: { businessId: string; example: string }) {
   const [list, setList] = useState<Service[]>([])
@@ -49,7 +50,7 @@ function Services({ businessId, example }: { businessId: string; example: string
       <h2>Services</h2>
       <form onSubmit={add}>
         <label>Service name<input name="name" placeholder={example} required /></label>
-        <label>Duration in minutes (2 hours = 120)<input name="minutes" type="number" min="5" required /></label>
+        <label>Duration in minutes<input name="minutes" type="number" min="5" required /></label>
         <label>Price (₹)<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
       </form>
@@ -66,8 +67,6 @@ function Services({ businessId, example }: { businessId: string; example: string
   )
 }
 
-const TABS = ['Services', 'Bookings', 'Queue'] as const
-
 export default function ShopDashboard({ businessId }: { businessId: string }) {
   const [shop, setShop] = useState<Shop>()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Services')
@@ -83,9 +82,9 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
   return (
     <div className="sb-shop" style={{ '--accent': look.color } as CSSProperties}>
       <div className="sb-banner"><h1>{shop.name}</h1><p>{look.title} dashboard</p></div>
-      <nav className="sb-tabs"><button onClick={signOut}>Sign out</button></nav>
       <nav className="sb-tabs" aria-label="Shop sections">
         {TABS.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+        <button onClick={signOut}>Sign out</button>
       </nav>
       {tab === 'Services' && <Services businessId={businessId} example={look.example} />}
       {tab === 'Bookings' && <ShopBookings businessId={businessId} />}
