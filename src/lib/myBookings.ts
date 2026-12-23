@@ -5,12 +5,17 @@ export interface MyBooking {
   serviceName: string;
   starts_at: string;
   token: number;
+  customerName?: string;
+  status?: string;
+  queued?: boolean;
 }
+
+const KEY = 'myBookings';
 
 // Bookings made on this phone
 export function getMyBookings(): MyBooking[] {
   try {
-    return JSON.parse(localStorage.getItem('myBookings') ?? '[]');
+    return JSON.parse(localStorage.getItem(KEY) ?? '[]');
   } catch {
     return [];
   }
@@ -18,8 +23,18 @@ export function getMyBookings(): MyBooking[] {
 
 export function rememberBooking(booking: MyBooking) {
   try {
-    localStorage.setItem('myBookings', JSON.stringify([...getMyBookings(), booking]));
+    const all = getMyBookings().filter((b) => b.id !== booking.id);
+    localStorage.setItem(KEY, JSON.stringify([booking, ...all]));
   } catch {
     // storage blocked: the booking is still saved in Supabase
+  }
+}
+
+export function markBookingSynced(id: string, token: number, status: string) {
+  try {
+    const all = getMyBookings().map((b) => (b.id === id ? { ...b, token, status, queued: false } : b));
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    // ignore
   }
 }
