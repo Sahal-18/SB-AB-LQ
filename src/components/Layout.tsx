@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import '../pages/queue.css'
 import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
+import PendingSync from '../booking/PendingSync'
 
 export default function Layout({ children }: { children: ReactNode }) {
   const view = new URLSearchParams(window.location.search).get('view')
