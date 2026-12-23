@@ -74,3 +74,25 @@ body { margin: 0; background: #f6f8f7; color: var(--ink); }
 .sb-auth button[aria-pressed="true"], .sb-auth form > button:last-child { background: var(--green); border-color: var(--green); color: #fff; }
 .sb-auth > button { width: 100%; }
 .sb-signout { display: block; margin: 1rem auto; min-height: 44px; padding: 0 1.5rem; border: 1px solid #0f5c46; border-radius: .6rem; background: #fff; color: #0f5c46; font: inherit; cursor: pointer; }
+/* queue page alignment */
+#root { border: 0 !important; width: 100% !important; max-width: none !important; }
+.sb *, .sb *::before, .sb *::after { box-sizing: border-box; }
+.sb-inner .sb .sb-header { display: block; width: 100%; border: 0; }
+.sb-inner .sb p.sb-card { width: 100%; margin: 0 0 1rem; }
+
+/* the app navbar already shows the name */
+.sb-home .sb-bar strong,
+.sb-home .sb-bar .sb-brand { display: none; }
+.sb-home .sb-bar { justify-content: flex-end; background: transparent; border: 0; }
+.sb-app .sb-home .sb-bar { display: none; }
+/* header actions */
+.sb-app nav { display: flex; align-items: center; gap: 1.25rem; }
+.sb-app nav a { color: #fff !important; text-decoration: none; font-weight: 500; }
+.sb-app nav a:hover { text-decoration: underline; text-underline-offset: 6px; }
+.sb-app nav .sb-navbtn {
+  min-height: 40px; padding: 0 1.1rem !important; cursor: pointer;
+  background: transparent !important; color: #fff !important;
+  border: 1px solid #ffffff80 !important; border-radius: 999px !important;
+  font: 500 1rem "Segoe UI", system-ui, sans-serif;
+}
+.sb-app nav .sb-navbtn:hover { background: #fff !important; color: #0f5c46 !important; }

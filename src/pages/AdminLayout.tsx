@@ -5,6 +5,7 @@ import Dashboard from './admin/Dashboard'
 import Shops from './admin/Shops'
 import Users from './admin/Users'
 import Profile from './admin/Profile'
+import SyncStatus from '../components/SyncStatus'
 
 const pages = ['Dashboard', 'Shops', 'User accounts', 'Admin profile'] as const
 type Page = (typeof pages)[number]
@@ -18,12 +19,14 @@ export default function AdminLayout({ name }: { name: string }) {
     <div className="flex min-h-dvh flex-col bg-gray-50 text-left md:flex-row">
       <aside className="flex gap-1 overflow-x-auto bg-teal-900 p-3 md:w-60 md:shrink-0 md:flex-col md:p-4">
         <strong className="mb-4 hidden text-lg text-white md:block">SlotBook Admin</strong>
+        <SyncStatus />
         {pages.map(p => (
           <button key={p} onClick={() => setPage(p)} aria-current={page === p ? 'page' : undefined}
             className="cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm text-teal-100 transition hover:bg-teal-800 aria-[current=page]:bg-white aria-[current=page]:text-teal-900">
             {p}
           </button>
         ))}
+        
         <button onClick={() => void supabase.auth.signOut()}
           className="cursor-pointer whitespace-nowrap rounded-lg px-3 py-2 text-left text-sm text-red-200 hover:bg-teal-800 md:mt-auto">
           Sign out

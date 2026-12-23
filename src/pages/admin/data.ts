@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { useAutoRefresh } from '../../lib/useAutoRefresh'
+
 
 export type Status = 'pending' | 'approved' | 'rejected' | 'blocked'
 export type Category = 'all' | 'salon' | 'clinic' | 'carwash'
@@ -31,6 +33,7 @@ export function useAdminData() {
     setLoading(false)
   }, [])
   useEffect(() => { void load() }, [load])
+  useAutoRefresh(load)
 
   return { shops, users, loading, error, setError, load }
 }

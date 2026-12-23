@@ -10,7 +10,7 @@ type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
 export default function Account() {
   const [session, setSession] = useState<Session | null>()
-  const [me, setMe] = useState<Me>()
+  const [meState, setMeState] = useState<{ userId?: string; value?: Me }>({})
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [role, setRole] = useState<'user' | 'shop'>('user')
   const [message, setMessage] = useState('')
@@ -22,8 +22,8 @@ export default function Account() {
   }, [])
 
   const userId = session?.user.id
+  const me = meState.userId === userId ? meState.value : undefined
   useEffect(() => {
-    setMe(undefined)
     if (!userId) return
     async function load(id: string) {
       const { data: p, error } = await supabase.from('profiles')
@@ -51,7 +51,7 @@ export default function Account() {
         shopId = shop.id
       }
       setMessage('')
-      setMe({ role: p.role, name: p.full_name, shopId })
+      setMeState({ userId: id, value: { role: p.role, name: p.full_name, shopId } })
     }
     void load(userId)
   }, [userId])

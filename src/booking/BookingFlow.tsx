@@ -14,7 +14,9 @@ export default function BookingFlow() {
   const [service, setService] = useState<Service | null>(null);
 
   // a push notification opens /queue
-  const [mine, setMine] = useState(() => window.location.pathname === '/queue');
+  const [mine, setMine] = useState(() =>
+  window.location.pathname === '/queue' ||
+  new URLSearchParams(window.location.search).get('tab') === 'bookings');
 
   function goHome() {
     setMine(false);
