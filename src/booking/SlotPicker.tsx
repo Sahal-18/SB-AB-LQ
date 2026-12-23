@@ -10,6 +10,8 @@ type Slot = ReturnType<typeof makeSlots>[number];
 
 const dayName = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const timeName = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+// letters (any language), spaces, dot, apostrophe and hyphen; 2 to 60 characters
+const validName = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,59}$/u;
 
 export default function SlotPicker({ business, service, onBack }: Props) {
   const [days] = useState(() => nextDays());
@@ -21,6 +23,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
   const [done, setDone] = useState<{ id: string; slot: Slot } | null>(null);
+  const nameOk = validName.test(name.trim());
 
   useEffect(() => {
     let live = true;
@@ -41,7 +44,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   }, [business.id, day]);
 
   async function book() {
-    if (!slot || !name.trim()) return;
+    if (!slot || !nameOk) return;
     setSaving(true);
     setMessage('');
     const id = crypto.randomUUID();
@@ -107,11 +110,12 @@ export default function SlotPicker({ business, service, onBack }: Props) {
           <label>Your name
             <input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="button" disabled={saving || !name.trim()} onClick={book}>
+          <button type="button" disabled={saving || !nameOk} onClick={book}>
             {saving ? 'Saving…' : 'Book'}
           </button>
         </div>
       )}
+      {slot && name.trim() && !nameOk && <p role="alert">Enter a valid name, using letters only.</p>}
       <p role="alert">{message}</p>
     </main>
   );
