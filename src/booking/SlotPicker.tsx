@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { makeSlots, nextDays, type Range } from '../lib/slots';
 import { saveBooking } from '../lib/saveBooking';
-import { rememberBooking } from '../lib/myBookings';
 import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
 
@@ -11,6 +10,8 @@ type Slot = ReturnType<typeof makeSlots>[number];
 
 const dayName = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const timeName = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+// letters (any language), spaces, dot, apostrophe and hyphen; 2 to 60 characters
+const validName = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,59}$/u;
 
 export default function SlotPicker({ business, service, onBack }: Props) {
   const [days] = useState(() => nextDays());
@@ -19,52 +20,61 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [reload, setReload] = useState(0);
-  const [done, setDone] = useState<{ id: string; token: number; slot: Slot } | null>(null);
+  const [done, setDone] = useState<{ id: string; slot: Slot; queued: boolean } | null>(null);
+  const nameOk = validName.test(name.trim());
 
   useEffect(() => {
     let live = true;
     setBooked(null);
     setSlot(null);
+    setNotice('');
     const end = new Date(day);
     end.setDate(end.getDate() + 1);
+    if (!navigator.onLine) {
+      setBooked([]);
+      setNotice('You are offline. Showing the slot layout; the booking will be saved on this device and synced when you are back online.');
+      return () => { live = false; };
+    }
     supabase.from('bookings').select('starts_at, ends_at')
       .eq('business_id', business.id).neq('status', 'cancelled')
       .gte('starts_at', day.toISOString()).lt('starts_at', end.toISOString())
       .then(({ data, error }) => {
         if (!live) return;
-        if (error) setMessage('Could not load slots. Check your connection.');
-        else setBooked(data);
+        if (error) setNotice('Could not check booked slots. A slot shown as free may be taken.');
+        setBooked(data ?? []);
       });
     return () => { live = false; };
-  }, [business.id, day, reload]);
+  }, [business.id, day]);
 
   async function book() {
-    if (!slot || !name.trim()) return;
+    if (!slot || !nameOk) return;
     setSaving(true);
     setMessage('');
     const id = crypto.randomUUID();
-    const result = await saveBooking({
-      id, business_id: business.id, service_id: service.id, customer_name: name.trim(),
-      starts_at: slot.start.toISOString(), ends_at: slot.end.toISOString(),
-    });
-    setSaving(false);
-    if (result.token !== null) {
-      rememberBooking({ id, business_id: business.id, businessName: business.name,
-        serviceName: service.name, starts_at: slot.start.toISOString(), token: result.token });
-      return setDone({ id, token: result.token, slot });
+    try {
+      const result = await saveBooking({
+        id, business_id: business.id, service_id: service.id, customer_name: name.trim(),
+        starts_at: slot.start.toISOString(), ends_at: slot.end.toISOString(),
+      }, { businessName: business.name, serviceName: service.name });
+      if (result.ok) setDone({ id, slot, queued: result.queued });
+      else setMessage(result.message);
+    } catch {
+      setMessage('Could not save the booking. Please try again.');
+    } finally {
+      setSaving(false);
     }
-    setMessage(result.message);
-    if (result.taken) setReload((n) => n + 1);
   }
 
   if (done) {
     return (
       <main className="sb">
         <header className="sb-header" role="status">
-          <h1>Booking confirmed</h1>
-          <p>Your token number is {done.token}</p>
+          <h1>{done.queued ? 'Booking saved on this device' : 'Booking saved'}</h1>
+          <p>{done.queued
+            ? 'You are offline. This booking is queued and will sync automatically when you are back online. A token will appear after sync.'
+            : 'Your token appears in My bookings after it syncs.'}</p>
         </header>
         <p><strong>{service.name}</strong> at {business.name}<br />
           {dayName(done.slot.start)}, {timeName(done.slot.start)}</p>
@@ -93,6 +103,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
         ))}
       </div>
       <h2>Time</h2>
+      <p role="status">{notice}</p>
       <div className="sb-grid" role="group" aria-label="Time">
         {slots.map((s) => (
           <button key={s.start.getTime()} type="button" disabled={s.taken}
@@ -104,14 +115,15 @@ export default function SlotPicker({ business, service, onBack }: Props) {
       {slot && (
         <div className="sb-tools">
           <label>Your name
-            <input value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+            <input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} />
           </label>
-          <button type="button" disabled={saving || !name.trim()} onClick={book}>
-            {saving ? 'Booking…' : 'Book'}
+          <button type="button" disabled={saving || !nameOk} onClick={book}>
+            {saving ? 'Saving…' : 'Book'}
           </button>
         </div>
       )}
-      <p role="status">{message}</p>
+      {slot && name.trim() && !nameOk && <p role="alert">Enter a valid name, using letters only.</p>}
+      <p role="alert">{message}</p>
     </main>
   );
 }
