@@ -3,8 +3,13 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import ShopDashboard from './ShopDashboard'
 import Admin from './Admin'
+import { signOut } from '../lib/signOut'
 import './queue.css'
-
+import BookingFlow from '../booking/BookingFlow'
+import '../booking/booking.css'
+import AdminLayout from './AdminLayout'
+import Layout from '../components/Layout'
+import Staff from './Staff'
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
 export default function Account() {
@@ -29,6 +34,7 @@ export default function Account() {
         .select('role, full_name').eq('id', id).single()
       if (error) return setMessage('Could not load your account. Refresh to try again.')
       let shopId: string | undefined
+    
       if (p.role === 'shop') {
         const { data: shop } = await supabase.from('businesses')
           .select('id, status').eq('owner_id', id).single()
@@ -62,23 +68,26 @@ export default function Account() {
   }
 
   if (session === undefined) return <main>Loading…</main>
-
-  if (session) {
-    if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
-    if (me.role === 'admin') return <Admin />
-    if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-    return (
-      <main className="sb-queue">
-        <h1>Welcome, {me.name}</h1>
-        <a href="/">Go to SlotBook</a>
-        <button onClick={() => void supabase.auth.signOut()}>Sign out</button>
-      </main>
-    )
-  }
+if (session) {
+  if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
+  if (me.role === 'admin') return <AdminLayout name={me.name} />
+  if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
+  return (
+    <Layout>
+      <BookingFlow />
+      <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+    </Layout>
+  )
+}
 
   return (
-    <main className="sb-queue">
-      <h1>{mode === 'login' ? 'Sign in' : 'Register'}</h1>
+        <div className="sb-home">
+    <header className="sb-bar"><strong>SlotBook</strong></header>
+    <main className="sb sb-auth">
+      <header className="sb-header">
+        <h1>{mode === 'login' ? 'Sign in' : 'Register'}</h1>
+        <p>Book your slot, arrive just in time.</p>
+      </header>
       <form onSubmit={submit}>
         {mode === 'register' && <>
           <fieldset>
@@ -121,6 +130,7 @@ export default function Account() {
       <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage('') }}>
         {mode === 'login' ? 'Create an account' : 'I already have an account'}
       </button>
-    </main>
+     </main>
+    </div>
   )
 }

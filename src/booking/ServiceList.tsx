@@ -18,13 +18,16 @@ export default function ServiceList({ business, onBack, onSelect }: Props) {
 
   return (
     <main className="sb">
-      <button type="button" onClick={onBack}>Back</button>
-      <h1>{business.name}</h1>
+      <button type="button" className="sb-back" onClick={onBack}>← Back</button>
+      <header className="sb-header">
+        <h1>{business.name}</h1>
+        <p>Choose a service</p>
+      </header>
       <p role="status">{loading ? 'Loading…' : error}</p>
       <ul>
         {rows.map((s) => (
           <li key={s.id}>
-            <button type="button" className="sb-row" onClick={() => onSelect(s)}>
+            <button type="button" className="sb-card" onClick={() => onSelect(s)}>
               <strong>{s.name}</strong>
               <span>{s.duration_min} min, ₹{Number(s.price)}</span>
             </button>
