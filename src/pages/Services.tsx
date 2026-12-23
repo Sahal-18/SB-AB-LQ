@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import type { Look } from '../lib/shopTypes'
 
 type Service = { id: string; name: string; duration_min: number; price: number }
 
-export default function Services({ businessId, example }: { businessId: string; example: string }) {
+export default function Services({ businessId, presets }: { businessId: string; presets: Look['presets'] }) {
   const [list, setList] = useState<Service[]>([])
   const [error, setError] = useState('')
 
@@ -15,17 +16,19 @@ export default function Services({ businessId, example }: { businessId: string; 
   }, [businessId])
   useEffect(() => { void load() }, [load])
 
-  async function add(e: FormEvent<HTMLFormElement>) {
+  async function add(name: string, duration_min: number, price: number) {
+    const { error } = await supabase.from('services')
+      .insert({ business_id: businessId, name, duration_min, price })
+    setError(error?.message ?? '')
+    await load()
+    return !error
+  }
+
+  async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
     const f = new FormData(form)
-    const { error } = await supabase.from('services').insert({
-      business_id: businessId, name: f.get('name'),
-      duration_min: Number(f.get('duration')), price: Number(f.get('price'))
-    })
-    setError(error?.message ?? '')
-    if (!error) form.reset()
-    await load()
+    if (await add(String(f.get('name')), Number(f.get('duration')), Number(f.get('price')))) form.reset()
   }
 
   async function remove(id: string) {
@@ -37,8 +40,13 @@ export default function Services({ businessId, example }: { businessId: string; 
   return (
     <section className="sb-queue">
       <h2>Services</h2>
-      <form onSubmit={add}>
-        <label>Service<input name="name" placeholder={example} required /></label>
+      <div className="sb-slots">
+        {presets.filter(([n]) => !list.some(s => s.name === n)).map(([n, m, p]) => (
+          <button key={n} onClick={() => void add(n, m, p)}>Add {n}</button>
+        ))}
+      </div>
+      <form onSubmit={submit}>
+        <label>Service<input name="name" required /></label>
         <label>Minutes<input name="duration" type="number" min="5" required /></label>
         <label>Price (₹)<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
