@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } from 'react'
+import { supabase } from '../lib/supabase'
+import { signOut } from '../lib/signOut'
+import Staff from './Staff'
+import ShopBookings from './ShopBookings'
+import './queue.css'
+
+const LOOKS = {
+  salon: { title: 'Salon', color: '#8e2f6b', example: 'Facial' },
+  clinic: { title: 'Clinic', color: '#1d5fa8', example: 'Consultation' },
+  carwash: { title: 'Car wash', color: '#0b6e69', example: 'Full wash' }
+}
+type Shop = { name: string; type: keyof typeof LOOKS }
+type Service = { id: string; name: string; duration_min: number; price: number }
+const TABS = ['Services', 'Bookings', 'Queue'] as const
+
+function Services({ businessId, example }: { businessId: string; example: string }) {
+  const [list, setList] = useState<Service[]>([])
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    const { data, error } = await supabase.from('services')
+      .select('id, name, duration_min, price').eq('business_id', businessId).order('name')
+    if (error) return setError(error.message)
+    setList(data)
+  }, [businessId])
+  useEffect(() => { void load() }, [load])
+
+  async function add(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const form = e.currentTarget
+    const f = new FormData(form)
+    const { error } = await supabase.from('services').insert({
+      business_id: businessId, name: f.get('name'),
+      duration_min: Number(f.get('minutes')), price: Number(f.get('price'))
+    })
+    setError(error?.message ?? '')
+    if (!error) form.reset()
+    await load()
+  }
+
+  async function remove(id: string) {
+    const { error } = await supabase.from('services').delete().eq('id', id)
+    setError(error ? 'Could not remove it. It may already have bookings.' : '')
+    await load()
+  }
+
+  return (
+    <section className="sb-queue">
+      <h2>Services</h2>
+      <form onSubmit={add}>
+        <label>Service name<input name="name" placeholder={example} required /></label>
+        <label>Duration in minutes<input name="minutes" type="number" min="5" required /></label>
+        <label>Price (₹)<input name="price" type="number" min="0" required /></label>
+        <button>Add service</button>
+      </form>
+      {error && <p role="alert">{error}</p>}
+      <ul>
+        {list.map(s => (
+          <li key={s.id}>
+            <span>{s.name}, {s.duration_min} min, ₹{s.price}</span>
+            <button onClick={() => remove(s.id)} aria-label={`Remove ${s.name}`}>Remove</button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+export default function ShopDashboard({ businessId }: { businessId: string }) {
+  const [shop, setShop] = useState<Shop>()
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Services')
+
+  useEffect(() => {
+    void supabase.from('businesses').select('name, type').eq('id', businessId).single()
+      .then(({ data }) => { if (data) setShop(data as Shop) })
+  }, [businessId])
+
+  if (!shop) return <p>Loading shop…</p>
+  const look = LOOKS[shop.type]
+
+  return (
+    <div className="sb-shop" style={{ '--accent': look.color } as CSSProperties}>
+      <div className="sb-banner"><h1>{shop.name}</h1><p>{look.title} dashboard</p></div>
+      <nav className="sb-tabs" aria-label="Shop sections">
+        {TABS.map(t => <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>{t}</button>)}
+        <button onClick={signOut}>Sign out</button>
+      </nav>
+      {tab === 'Services' && <Services businessId={businessId} example={look.example} />}
+      {tab === 'Bookings' && <ShopBookings businessId={businessId} />}
+      {tab === 'Queue' && <Staff businessId={businessId} />}
+    </div>
+  )
+}

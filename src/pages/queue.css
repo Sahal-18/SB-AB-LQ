@@ -29,3 +29,22 @@ body { margin: 0; background: #f3f7f6; color: #14302e; color-scheme: light;
   padding: .75rem 0; border-bottom: 1px solid #d5e3e1; }
 .sb-queue li span { flex: 1; }
 .sb-app :focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+
+.sb-banner { max-width: 37rem; margin: auto; padding: .5rem 1.5rem; color: #fff;
+  background: var(--accent); border-radius: 1rem; }
+.sb-tabs { display: flex; justify-content: center; gap: .5rem; margin-top: 1rem; }
+.sb-tabs button, .sb-slots button { font: inherit; padding: .6rem 1rem; border-radius: .5rem;
+  border: 2px solid var(--accent, #0b6e69); cursor: pointer; }
+.sb-shop [aria-pressed="true"], .sb-shop .sb-queue button:not([aria-pressed="false"]) {
+  background: var(--accent); border-color: var(--accent); color: #fff; }
+.sb-slots { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.sb-slots button:disabled { text-decoration: line-through; }
+
+.sb-banner { max-width: 37rem; margin: auto; padding: .5rem 1.5rem; color: #fff;
+  background: var(--accent); border-radius: 1rem; }
+.sb-tabs { display: flex; justify-content: center; gap: .5rem; margin-top: 1rem; }
+.sb-tabs button { font: inherit; padding: .6rem 1rem; border: 2px solid var(--accent);
+  border-radius: .5rem; background: #fff; cursor: pointer; }
+.sb-shop [aria-pressed="true"] { background: var(--accent); color: #fff; }
+.sb-slots { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.sb-slots button:disabled { text-decoration: line-through; }

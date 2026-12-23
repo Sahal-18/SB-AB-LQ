@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { makeSlots, nextDays, type Range } from '../lib/slots';
 import { saveBooking } from '../lib/saveBooking';
-import { rememberBooking } from '../lib/myBookings';
 import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
 
@@ -19,14 +18,15 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   const [slot, setSlot] = useState<Slot | null>(null);
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
-  const [reload, setReload] = useState(0);
-  const [done, setDone] = useState<{ id: string; token: number; slot: Slot } | null>(null);
+  const [done, setDone] = useState<{ id: string; slot: Slot } | null>(null);
 
   useEffect(() => {
     let live = true;
     setBooked(null);
     setSlot(null);
+    setNotice('');
     const end = new Date(day);
     end.setDate(end.getDate() + 1);
     supabase.from('bookings').select('starts_at, ends_at')
@@ -34,37 +34,37 @@ export default function SlotPicker({ business, service, onBack }: Props) {
       .gte('starts_at', day.toISOString()).lt('starts_at', end.toISOString())
       .then(({ data, error }) => {
         if (!live) return;
-        if (error) setMessage('Could not load slots. Check your connection.');
-        else setBooked(data);
+        if (error) setNotice('Could not check booked slots. A slot shown as free may be taken.');
+        setBooked(data ?? []);
       });
     return () => { live = false; };
-  }, [business.id, day, reload]);
+  }, [business.id, day]);
 
   async function book() {
     if (!slot || !name.trim()) return;
     setSaving(true);
     setMessage('');
     const id = crypto.randomUUID();
-    const result = await saveBooking({
-      id, business_id: business.id, service_id: service.id, customer_name: name.trim(),
-      starts_at: slot.start.toISOString(), ends_at: slot.end.toISOString(),
-    });
-    setSaving(false);
-    if (result.token !== null) {
-      rememberBooking({ id, business_id: business.id, businessName: business.name,
-        serviceName: service.name, starts_at: slot.start.toISOString(), token: result.token });
-      return setDone({ id, token: result.token, slot });
+    try {
+      const result = await saveBooking({
+        id, business_id: business.id, service_id: service.id, customer_name: name.trim(),
+        starts_at: slot.start.toISOString(), ends_at: slot.end.toISOString(),
+      });
+      if (result.ok) setDone({ id, slot });
+      else setMessage(result.message);
+    } catch {
+      setMessage('Could not save the booking. Please try again.');
+    } finally {
+      setSaving(false);
     }
-    setMessage(result.message);
-    if (result.taken) setReload((n) => n + 1);
   }
 
   if (done) {
     return (
       <main className="sb">
         <header className="sb-header" role="status">
-          <h1>Booking confirmed</h1>
-          <p>Your token number is {done.token}</p>
+          <h1>Booking saved</h1>
+          <p>Your token appears in My bookings after it syncs.</p>
         </header>
         <p><strong>{service.name}</strong> at {business.name}<br />
           {dayName(done.slot.start)}, {timeName(done.slot.start)}</p>
@@ -93,6 +93,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
         ))}
       </div>
       <h2>Time</h2>
+      <p role="status">{notice}</p>
       <div className="sb-grid" role="group" aria-label="Time">
         {slots.map((s) => (
           <button key={s.start.getTime()} type="button" disabled={s.taken}
@@ -104,14 +105,14 @@ export default function SlotPicker({ business, service, onBack }: Props) {
       {slot && (
         <div className="sb-tools">
           <label>Your name
-            <input value={name} autoComplete="name" onChange={(e) => setName(e.target.value)} />
+            <input value={name} maxLength={60} autoComplete="name" onChange={(e) => setName(e.target.value)} />
           </label>
           <button type="button" disabled={saving || !name.trim()} onClick={book}>
-            {saving ? 'Booking…' : 'Book'}
+            {saving ? 'Saving…' : 'Book'}
           </button>
         </div>
       )}
-      <p role="status">{message}</p>
+      <p role="alert">{message}</p>
     </main>
   );
 }

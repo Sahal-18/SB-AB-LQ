@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { queueWrite } from './queueWrite'; // use your team's actual path
 
 export interface NewBooking {
   id: string;
@@ -9,14 +10,16 @@ export interface NewBooking {
   ends_at: string;
 }
 
-// The one place bookings are written (the offline queue plugs in here)
 export async function saveBooking(booking: NewBooking) {
-  const { data, error } = await supabase.from('bookings').insert(booking).select('token').single();
-  if (!error) return { token: data.token as number, taken: false, message: '' };
-  const taken = error.code === '23P01'; // overlap rule in the database
-  return {
-    token: null,
-    taken,
-    message: taken ? 'That slot was just taken. Pick another.' : 'Could not book. Check your connection and try again.',
-  };
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
+  if (!userId) return { ok: false, message: 'Sign in to book.' };
+
+  const { id, ...values } = booking;
+  await queueWrite({
+    table: 'bookings', action: 'insert', rowId: id,
+    values: { ...values, user_id: userId },
+    label: `Booking at ${new Date(values.starts_at).toLocaleString('en-IN')}`,
+  });
+  return { ok: true, message: '' };
 }
