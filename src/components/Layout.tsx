@@ -1,11 +1,10 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { supabase } from '../lib/supabase'
 import '../pages/queue.css'
 import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const view = new URLSearchParams(window.location.search).get('view')
-
   return (
     <div className="sb-app">
       <header className="sb-header">
@@ -13,7 +12,6 @@ export default function Layout({ children }: { children: ReactNode }) {
         <SyncStatus />
         <nav aria-label="Main">
           <a href="/">Home</a>
-          <a href="/?view=settings">Settings</a>
           <a href="/?view=login">Sign in</a>
         </nav>
       </header>

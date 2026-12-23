@@ -78,7 +78,6 @@ if (me.role === 'shop') return <Layout><ShopDashboard businessId={me.shopId!} />
   return (
     <Layout>
       <BookingFlow />
-      <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
     </Layout>
   )
 }
