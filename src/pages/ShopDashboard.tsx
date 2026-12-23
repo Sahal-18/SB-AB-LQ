@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState, type CSSProperties, type FormEvent } 
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/signOut'
 import Staff from './Staff'
-import ShopBookings from './ShopBookings'
+import ShopSlots from './ShopSlots'
+import OtherBookings from './OtherBookings'
 import './queue.css'
 
 const LOOKS = {
@@ -12,7 +13,7 @@ const LOOKS = {
 }
 type Shop = { name: string; type: keyof typeof LOOKS }
 type Service = { id: string; name: string; duration_min: number; price: number }
-const TABS = ['Services', 'Bookings', 'Queue'] as const
+const TABS = ['Services', 'Slot book', "Today's bookings", 'Other bookings'] as const
 
 function Services({ businessId, example }: { businessId: string; example: string }) {
   const [list, setList] = useState<Service[]>([])
@@ -87,8 +88,9 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
         <button onClick={signOut}>Sign out</button>
       </nav>
       {tab === 'Services' && <Services businessId={businessId} example={look.example} />}
-      {tab === 'Bookings' && <ShopBookings businessId={businessId} />}
-      {tab === 'Queue' && <Staff businessId={businessId} />}
+      {tab === 'Slot book' && <ShopSlots businessId={businessId} />}
+      {tab === "Today's bookings" && <Staff businessId={businessId} />}
+      {tab === 'Other bookings' && <OtherBookings businessId={businessId} />}
     </div>
   )
 }

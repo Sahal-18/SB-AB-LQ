@@ -48,3 +48,14 @@ body { margin: 0; background: #f3f7f6; color: #14302e; color-scheme: light;
 .sb-shop [aria-pressed="true"] { background: var(--accent); color: #fff; }
 .sb-slots { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
 .sb-slots button:disabled { text-decoration: line-through; }
+
+.sb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: .6rem; }
+.sb-chip { display: grid; justify-items: center; padding: .6rem; border-radius: .6rem;
+  background: #2e7d32; color: #fff; }
+.sb-chip.booked { background: #b3261e; }
+.sb-chip.over { background: #e4e9e8; color: #5c6b69; }
+
+.sb-queue details { padding: .75rem 0; border-bottom: 1px solid #d5e3e1; }
+.sb-queue summary { cursor: pointer; margin-bottom: .5rem; }
+
+.sb-tabs { flex-wrap: wrap; }
