@@ -6,6 +6,8 @@ import Admin from './Admin'
 import './queue.css'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
+import AdminLayout from './AdminLayout'
+import Layout from '../components/Layout'
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
 export default function Account() {
@@ -30,6 +32,7 @@ export default function Account() {
         .select('role, full_name').eq('id', id).single()
       if (error) return setMessage('Could not load your account. Refresh to try again.')
       let shopId: string | undefined
+    
       if (p.role === 'shop') {
         const { data: shop } = await supabase.from('businesses')
           .select('id, status').eq('owner_id', id).single()
@@ -63,19 +66,17 @@ export default function Account() {
   }
 
   if (session === undefined) return <main>Loading…</main>
-
-  if (session) {
-    if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
-    if (me.role === 'admin') return <Admin />
-    if (me.role === 'shop') return <Staff businessId={me.shopId} />
-        return (
-      <>
-        <BookingFlow />
-        <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
-      </>
-    )
-    
-  }
+if (session) {
+  if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
+  if (me.role === 'admin') return <AdminLayout name={me.name} />
+  if (me.role === 'shop') return <Layout><Staff businessId={me.shopId} /></Layout>
+  return (
+    <Layout>
+      <BookingFlow />
+      <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
+    </Layout>
+  )
+}
 
   return (
         <div className="sb-home">
