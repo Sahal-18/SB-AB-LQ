@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie'
 import { supabase } from './supabase'
 
+
 export type Write = {
   table: string
   action: 'insert' | 'update'
