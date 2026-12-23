@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import Staff from './Staff'
-import Admin from './Admin'
+// import Admin from './Admin'
 import './queue.css'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
@@ -73,7 +73,6 @@ if (session) {
   return (
     <Layout>
       <BookingFlow />
-      <button className="sb-signout" onClick={() => void supabase.auth.signOut()}>Sign out</button>
     </Layout>
   )
 }
