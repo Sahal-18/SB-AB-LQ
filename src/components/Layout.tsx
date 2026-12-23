@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import '../pages/queue.css'
-
+import PendingSync from '../booking/PendingSync'
 export default function Layout({ children }: { children: ReactNode }) {
   const [signedIn, setSignedIn] = useState(false)
 
@@ -18,6 +18,7 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="sb-app">
       <header className="sb-header">
+         <PendingSync />
         <a className="sb-logo" href="/">SlotBook</a>
         <nav aria-label="Main">
   {signedIn ? (
