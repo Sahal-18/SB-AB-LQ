@@ -1,3 +1,13 @@
+@import "tailwindcss";
+
+@theme {
+  --animate-fade-up: fade-up 0.5s ease-out both;
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -109,3 +119,5 @@ code {
   padding: 4px 8px;
   background: var(--code-bg);
 }
+
+
