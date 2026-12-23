@@ -1,8 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
-import Staff from './Staff'
-// import Admin from './Admin'
+import ShopDashboard from './ShopDashboard'
 import './queue.css'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
@@ -29,10 +28,16 @@ export default function Account() {
     if (!userId) return
     async function load(id: string) {
       const { data: p, error } = await supabase.from('profiles')
-        .select('role, full_name').eq('id', id).single()
-      if (error) return setMessage('Could not load your account. Refresh to try again.')
+        .select('role, full_name, blocked').eq('id', id).single()
+        if (error) return setMessage('Could not load your account. Refresh to try again.')
+        if (p.blocked) {
+          setMessage('Your account is blocked. Contact the admin.')
+          await supabase.auth.signOut()
+          return
+        }
       let shopId: string | undefined
-    
+  
+
       if (p.role === 'shop') {
         const { data: shop } = await supabase.from('businesses')
           .select('id, status').eq('owner_id', id).single()
@@ -69,7 +74,7 @@ export default function Account() {
 if (session) {
   if (!me) return <main className="sb-queue"><p>{message || 'Loading…'}</p></main>
   if (me.role === 'admin') return <AdminLayout name={me.name} />
-  if (me.role === 'shop') return <Layout><Staff businessId={me.shopId} /></Layout>
+if (me.role === 'shop') return <Layout><ShopDashboard businessId={me.shopId!} /></Layout>  
   return (
     <Layout>
       <BookingFlow />

@@ -43,7 +43,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
           </li>
         ))}
       </ul>
-      <button onClick={() => void supabase.auth.signOut()}>Sign out</button>
+      {/* <button onClick={() => void supabase.auth.signOut()}>Sign out</button> */}
     </main>
   )
 }

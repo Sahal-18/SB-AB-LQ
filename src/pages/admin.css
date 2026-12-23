@@ -1,4 +1,0 @@
-.admin { min-height: 100dvh; background: #f3f4f6; }
-.admin-bar { display: flex; align-items: center; gap: 12px; padding: 12px 20px; background: #0f766e; color: #fff; }
-.admin-bar span { margin-left: auto; }
-.admin-body { max-width: 960px; margin: 0 auto; padding: 20px; }

@@ -1,9 +1,8 @@
 import Account from './pages/Account'
-
-
+import Queue from './pages/Queue'
 
 export default function App() {
- // return <BookingFlow />;
-if (new URLSearchParams(location.search).get('view') === 'login') 
+  const q = new URLSearchParams(location.search)
+  if (q.has('booking')) return <Queue />
   return <Account />
 }
