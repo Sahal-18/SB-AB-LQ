@@ -38,6 +38,7 @@ export default function ProfileMenu() {
     setMessage(await update())
     setBusy(false)
   }
+  
 
   async function update() {
     const changes: { email?: string; password?: string } = {}

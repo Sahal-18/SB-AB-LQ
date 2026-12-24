@@ -60,3 +60,70 @@ body { margin: 0; background: #f3f7f6; color: #14302e; color-scheme: light;
 
 .sb-tabs { flex-wrap: wrap; }
 input::-ms-reveal, input::-ms-clear { display: none; }
+/* ---------- Responsive ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; overflow-x: hidden; }
+
+/* removes the fixed width and side lines from the Vite starter styles */
+body #root { width: 100%; max-width: 100%; margin: 0; border: 0; }
+
+.sb-queue, .sb-banner, .sb-auth {
+  width: min(100% - 1.5rem, 40rem);
+  margin-inline: auto;
+}
+.sb-queue { padding: clamp(1rem, 4vw, 1.5rem); }
+.sb-queue h1, .sb-banner h1, .sb-auth h1 {
+  font-size: clamp(1.5rem, 6vw, 2.25rem);
+  margin-block: .5rem;
+  overflow-wrap: anywhere;
+}
+.sb-queue .token { font-size: clamp(4rem, 25vw, 8rem); }
+
+.sb-queue input:not([type="checkbox"]), .sb-queue select,
+.sb-auth input:not([type="checkbox"]), .sb-auth select {
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+}
+.sb-queue button, .sb-auth button, .sb-tabs button { min-height: 44px; }
+
+.sb-tabs { flex-wrap: wrap; width: min(100% - 1.5rem, 40rem); margin-inline: auto; }
+.sb-queue li { flex-wrap: wrap; }
+.sb-queue li span { min-width: 0; overflow-wrap: anywhere; }
+.sb-grid { grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr)); }
+
+/* phones */
+@media (max-width: 600px) {
+  .sb-tabs { display: grid; grid-template-columns: 1fr 1fr; }
+  .sb-tabs button:last-child { grid-column: 1 / -1; }
+  .sb-queue li > span { flex: 1 1 70%; }
+  .sb-queue li > button { width: 100%; }
+  .sb-queue form > button:not(.sb-eye),
+  .sb-auth form > button:not(.sb-eye) { width: 100%; }
+}
+
+
+
+
+/*---------- Shop: full-width desktop ----------
+.sb-banner h1 { color: #fff; }
+
+@media (min-width: 900px) {
+  .sb-shop { width: 100%; align-self: stretch; padding: 1rem 2rem; }
+  .sb-shop .sb-banner,
+  .sb-shop .sb-tabs,
+  .sb-shop .sb-queue { width: 100%; max-width: none; margin-inline: 0; }
+  .sb-shop .sb-tabs { justify-content: flex-start; margin-block: 1rem; }
+  .sb-shop .sb-queue { margin-block: 0 1rem; padding: 2rem; }
+
+  /* form fields and lists sit side by side */
+  /* .sb-shop .sb-queue form {
+    display: grid; gap: 1rem; align-items: end;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  }
+  .sb-shop .sb-queue form label { margin: 0; }
+  .sb-shop .sb-queue ul {
+    display: grid; column-gap: 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr));
+  }
+} */
