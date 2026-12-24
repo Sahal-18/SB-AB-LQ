@@ -5,6 +5,7 @@ import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
 import PendingSync from '../booking/PendingSync'
 import ProfileMenu from './ProfileMenu'
+import TurnAlert from '../booking/TurnAlert'
 export default function Layout({ children }: { children: ReactNode }) {
   const view = new URLSearchParams(window.location.search).get('view')
   const [signedIn, setSignedIn] = useState(false)
@@ -14,10 +15,7 @@ export default function Layout({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe()
   }, [])
 
-  async function signOut() {
-    await supabase.auth.signOut()
-    window.location.assign('/?view=login')
-  }
+  
 
   return (
     <div className="sb-app">
@@ -35,6 +33,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         </nav>
       </header>
       <PendingSync />
+      {signedIn && <TurnAlert />}
       <div className="sb-body">{view === 'settings' ? <Settings /> : children}</div>
       <footer className="sb-footer">SlotBook. Book your slot and arrive just in time.</footer>
     </div>
