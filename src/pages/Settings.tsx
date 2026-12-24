@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { flush, syncDb } from '../lib/outbox'
+import { flush, syncDb, type QueuedWrite } from '../lib/outbox'
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -15,8 +15,8 @@ export default function Settings() {
   const [quota, setQuota] = useState(0)
   const [message, setMessage] = useState('')
   const [syncing, setSyncing] = useState(false)
-  const items = useLiveQuery(() => syncDb.outbox.orderBy('id').toArray(), [], [])
-  const pending = items.filter(i => i.state === 'pending').length
+  const items = useLiveQuery(() => syncDb.outbox.orderBy('id').toArray(), [], [] as QueuedWrite[])
+  const pending = items.filter((i: QueuedWrite) => i.state === 'pending').length
   const percent = quota ? (usage / quota) * 100 : 0
 
   const refresh = useCallback(async () => {
@@ -114,7 +114,7 @@ export default function Settings() {
           </div>
         ) : (
           <ul className="mt-4 space-y-2">
-            {items.map(i => (
+            {items.map((i: QueuedWrite) => (
               <li key={i.id}
                 className={`flex items-center gap-3 rounded-xl p-3 text-sm ${i.state === 'conflict' ? 'bg-red-50' : 'bg-gray-50'}`}>
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${i.state === 'conflict' ? 'bg-red-500' : 'bg-amber-400'}`} />
