@@ -1,18 +1,12 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import '../pages/queue.css'
 import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
 import PendingSync from '../booking/PendingSync'
-import ProfileMenu from './ProfileMenu'
-export default function Layout({ children }: { children: ReactNode }) {
-  const view = new URLSearchParams(window.location.search).get('view')
-  const [signedIn, setSignedIn] = useState(false)
 
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
-    return () => data.subscription.unsubscribe()
-  }, [])
+export default function Layout({ children, name }: { children: ReactNode; name?: string }) {
+  const view = new URLSearchParams(window.location.search).get('view')
 
   async function signOut() {
     await supabase.auth.signOut()
@@ -25,13 +19,10 @@ export default function Layout({ children }: { children: ReactNode }) {
         <a className="sb-logo" href="/">SlotBook</a>
         <SyncStatus />
         <nav aria-label="Main">
-          {signedIn && <a href="/?view=login&tab=bookings">My bookings</a>}
+          <a href="/">Home</a>
           <a href="/?view=settings">Settings</a>
-          {signedIn ? (
-            <ProfileMenu />
-          ) : (
-            <a href="/?view=login">Sign in</a>
-          )}
+          {name && <span>Hi, {name}</span>}
+          <button type="button" onClick={signOut}>Sign out</button>
         </nav>
       </header>
       <PendingSync />
