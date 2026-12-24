@@ -7,9 +7,12 @@ export default function CancelButton({ bookingId, businessId, startsAt }: Props)
   const [cutoff, setCutoff] = useState<number | null>(null);
   const [error, setError] = useState('');
 
-  useEffect(() => {
+   useEffect(() => {
     supabase.from('businesses').select('cancel_cutoff_min').eq('id', businessId).single()
-      .then(({ data }) => setCutoff(data?.cancel_cutoff_min ?? null));
+      .then(({ data, error }) => {
+        if (error) console.warn('Cut-off not loaded:', error.message);
+        setCutoff(data?.cancel_cutoff_min ?? 60);
+      });
   }, [businessId]);
 
   if (cutoff === null) return null;

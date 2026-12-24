@@ -4,7 +4,7 @@ import '../pages/queue.css'
 import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
 import PendingSync from '../booking/PendingSync'
-
+import ProfileMenu from './ProfileMenu'
 export default function Layout({ children }: { children: ReactNode }) {
   const view = new URLSearchParams(window.location.search).get('view')
   const [signedIn, setSignedIn] = useState(false)
@@ -28,7 +28,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           {signedIn && <a href="/?view=login&tab=bookings">My bookings</a>}
           <a href="/?view=settings">Settings</a>
           {signedIn ? (
-            <button type="button" className="sb-navbtn" onClick={() => void signOut()}>Sign out</button>
+            <ProfileMenu />
           ) : (
             <a href="/?view=login">Sign in</a>
           )}
