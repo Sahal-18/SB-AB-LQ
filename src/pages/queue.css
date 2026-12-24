@@ -59,3 +59,4 @@ body { margin: 0; background: #f3f7f6; color: #14302e; color-scheme: light;
 .sb-queue summary { cursor: pointer; margin-bottom: .5rem; }
 
 .sb-tabs { flex-wrap: wrap; }
+input::-ms-reveal, input::-ms-clear { display: none; }

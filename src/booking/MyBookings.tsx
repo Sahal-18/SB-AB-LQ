@@ -176,7 +176,7 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
     <main className="sb">
       <button type="button" className="sb-back" onClick={open ? () => setOpen(null) : onBack}>&larr; Back</button>
       <header className="sb-header">
-        <h1>{open ? 'Live queue' : 'My bookings'}</h1>
+        <h1>{open ? 'Live queue' : 'Bookings'}</h1>
         {open && <p>{open.serviceName} at {open.businessName}, {when(open.starts_at)}</p>}
       </header>
       {open ? <Queue mine={open} /> : (

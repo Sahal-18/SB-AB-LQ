@@ -7,27 +7,63 @@ import AdminLayout from './AdminLayout'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
 import './queue.css'
-import Layout from '../components/Layout'
+
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
+const STRONG = '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}'
+const RULE = 'At least 8 characters with a capital, a small letter, a number and a symbol.'
+
+function PasswordInput({ name, label, strong }: { name: string; label: string; strong: boolean }) {
+  const [show, setShow] = useState(false)
+  return (
+    <>
+      <label htmlFor={name}>{label}</label>
+      <div className="sb-password">
+        <input id={name} name={name} type={show ? 'text' : 'password'} required
+          pattern={strong ? STRONG : undefined} title={strong ? RULE : undefined} />
+        <button type="button" className="sb-eye" onClick={() => setShow(v => !v)}
+          aria-label={show ? 'Hide password' : 'Show password'}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+            <circle cx="12" cy="12" r="3" />
+            {show && <path d="M4 4l16 16" />}
+          </svg>
+        </button>
+      </div>
+    </>
+  )
+}
 
 export default function Account() {
   const [session, setSession] = useState<Session | null>()
   const [me, setMe] = useState<Me>()
-  const [mode, setMode] = useState<'login' | 'register'>('login')
+  const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
   const [role, setRole] = useState<'user' | 'shop'>('user')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
+  const [recovering, setRecovering] = useState(
+    () => new URLSearchParams(location.search).get('view') === 'reset')
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_, s) => setSession(s))
+    const { data } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setRecovering(true)
+      setSession(s)
+    })
+    if (new URLSearchParams(location.search).get('view') === 'reset') {
+      void supabase.auth.getSession().then(({ data }) => {
+        if (data.session) return
+        setRecovering(false)
+        setMode('forgot')
+        setMessage('That reset link is invalid or expired. Request a new one.')
+      })
+    }
     return () => data.subscription.unsubscribe()
   }, [])
 
   const userId = session?.user.id
   useEffect(() => {
     setMe(undefined)
-    if (!userId) return
+    if (!userId || recovering) return
     async function load(id: string) {
       const { data: p, error } = await supabase.from('profiles')
         .select('role, full_name, blocked').eq('id', id).single()
@@ -55,7 +91,7 @@ export default function Account() {
       setMe({ role: p.role, name: p.full_name, shopId })
     }
     void load(userId)
-  }, [userId])
+  }, [userId, recovering])
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -63,14 +99,46 @@ export default function Account() {
     setMessage('')
     const { email, password, ...details } =
       Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>
-    const { error } = mode === 'login'
-      ? await supabase.auth.signInWithPassword({ email, password })
-      : await supabase.auth.signUp({ email, password, options: { data: { ...details, role } } })
-    if (error) setMessage(error.message)
+    if (mode === 'forgot') {
+      const { error } = await supabase.auth.resetPasswordForEmail(email,
+        { redirectTo: `${location.origin}/?view=reset` })
+      setMessage(error ? error.message : 'If that email is registered, a reset link has been sent.')
+    } else {
+      const { error } = mode === 'login'
+        ? await supabase.auth.signInWithPassword({ email, password })
+        : await supabase.auth.signUp({ email, password, options: { data: { ...details, role } } })
+      if (error) setMessage(error.message)
+    }
     setBusy(false)
   }
 
+  async function saveNewPassword(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget)
+    if (f.get('next') !== f.get('confirm')) return setMessage('The passwords do not match.')
+    const { error } = await supabase.auth.updateUser({ password: String(f.get('next')) })
+    if (error) return setMessage(error.message)
+    await supabase.auth.signOut()
+    history.replaceState(null, '', '/?view=login')
+    setRecovering(false)
+    setMode('login')
+    setMessage('Password changed. Sign in with the new one.')
+  }
+
   if (session === undefined) return <main>Loading…</main>
+
+  if (recovering && session) return (
+    <main className="sb sb-auth">
+      <h1>Set a new password</h1>
+      <form onSubmit={saveNewPassword}>
+        <PasswordInput name="next" label="New password" strong />
+        <PasswordInput name="confirm" label="Confirm password" strong={false} />
+        <p>{RULE}</p>
+        <button type="submit">Save password</button>
+      </form>
+      {message && <p role="alert">{message}</p>}
+    </main>
+  )
 
   if (session) {
     if (!me) return (
@@ -81,19 +149,23 @@ export default function Account() {
     )
     if (me.role === 'admin') return <AdminLayout name={me.name} />
     if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-      return (
-    <Layout>
-      <BookingFlow />
-    </Layout>
-  )
+    return (
+      <>
+        <BookingFlow />
+        <button className="sb-signout" onClick={signOut}>Sign out</button>
+      </>
+    )
   }
 
-   return (
+  const title = { login: 'Sign in', register: 'Register', forgot: 'Reset password' }[mode]
+  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode]
+
+  return (
     <div className="sb-home">
       <header className="sb-bar"><strong>SlotBook</strong></header>
       <main className="sb sb-auth">
         <header className="sb-header">
-          <h1>{mode === 'login' ? 'Sign in' : 'Register'}</h1>
+          <h1>{title}</h1>
           <p>Book your slot, arrive just in time.</p>
         </header>
 
@@ -116,7 +188,7 @@ export default function Account() {
                 pattern="[0-9]{10}" title="Enter exactly 10 digits." />
             </label>
             {role === 'shop' && <>
-              <label>Shop name<input name="shop_name" required /></label>
+              <label>Shop name<input name="shop_name" pattern=".*\S.*" required /></label>
               <label>Category
                 <select name="type">
                   <option value="salon">Salon</option>
@@ -124,8 +196,8 @@ export default function Account() {
                   <option value="carwash">Car wash</option>
                 </select>
               </label>
-              <label>Address<input name="address" required /></label>
-              <label>City<input name="city" required /></label>
+              <label>Address<input name="address" pattern=".*\S.*" required /></label>
+              <label>City<input name="city" pattern=".*\S.*" required /></label>
               <button type="button" onClick={e => {
                 const form = e.currentTarget.form!
                 navigator.geolocation?.getCurrentPosition(p => {
@@ -133,8 +205,8 @@ export default function Account() {
                   (form.elements.namedItem('lng') as HTMLInputElement).value = String(p.coords.longitude)
                 }, () => setMessage('Location unavailable. Type it in.'))
               }}>Use my location</button>
-              <label>Latitude<input name="lat" type="number" step="any" required /></label>
-              <label>Longitude<input name="lng" type="number" step="any" required /></label>
+              <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" required /></label>
+              <label>Longitude<input name="lng" type="number" step="any" min="-180" max="180" required /></label>
             </>}
           </>}
 
@@ -143,37 +215,18 @@ export default function Account() {
               pattern="[^@\s]+@[^@\s]+\.[A-Za-z]{2,}"
               title="Enter an email like name@example.com" />
           </label>
+          {mode !== 'forgot' &&
+            <PasswordInput name="password" label="Password" strong={mode === 'register'} />}
+          {mode === 'register' && <p>{RULE}</p>}
 
-          <label htmlFor="password">Password</label>
-          <div className="sb-password">
-            <input id="password" name="password" type={showPassword ? 'text' : 'password'} required
-              pattern={mode === 'register'
-                ? '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}'
-                : undefined}
-              title={mode === 'register'
-                ? 'At least 8 characters with a capital, a small letter, a number and a symbol.'
-                : undefined} />
-            <button type="button" className="sb-eye" onClick={() => setShowPassword(v => !v)}
-              aria-label={showPassword ? 'Hide password' : 'Show password'}>
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                strokeWidth="2" strokeLinecap="round" aria-hidden="true">
-                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
-                <circle cx="12" cy="12" r="3" />
-                {showPassword && <path d="M4 4l16 16" />}
-              </svg>
-            </button>
-          </div>
-          {mode === 'register' &&
-            <p>Use at least 8 characters with a capital, a small letter, a number and a symbol.</p>}
-
-          <button type="submit" disabled={busy}>
-            {mode === 'login' ? 'Sign in' : 'Register'}
-          </button>
+          <button type="submit" disabled={busy}>{action}</button>
         </form>
 
         {message && <p role="alert">{message}</p>}
+        {mode === 'login' &&
+          <button onClick={() => { setMode('forgot'); setMessage('') }}>Forgot password?</button>}
         <button onClick={() => { setMode(mode === 'login' ? 'register' : 'login'); setMessage('') }}>
-          {mode === 'login' ? 'Create an account' : 'I already have an account'}
+          {mode === 'login' ? 'Create an account' : 'Back to sign in'}
         </button>
       </main>
     </div>
