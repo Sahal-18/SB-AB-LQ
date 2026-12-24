@@ -7,6 +7,7 @@ import AdminLayout from './AdminLayout'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
 import './queue.css'
+import Layout from '../components/Layout'
 
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
