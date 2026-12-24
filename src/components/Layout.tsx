@@ -1,17 +1,20 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { supabase } from '../lib/supabase'
 import '../pages/queue.css'
 import SyncStatus from './SyncStatus'
 import Settings from '../pages/Settings'
 import PendingSync from '../booking/PendingSync'
+import TurnAlert from '../booking/TurnAlert'
+import ProfileMenu from './ProfileMenu'
 
 export default function Layout({ children, name }: { children: ReactNode; name?: string }) {
   const view = new URLSearchParams(window.location.search).get('view')
+  const [signedIn, setSignedIn] = useState(false)
 
-  async function signOut() {
-    await supabase.auth.signOut()
-    window.location.assign('/?view=login')
-  }
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
+    return () => data.subscription.unsubscribe()
+  }, [])
 
   return (
     <div className="sb-app">
@@ -19,13 +22,14 @@ export default function Layout({ children, name }: { children: ReactNode; name?:
         <a className="sb-logo" href="/">SlotBook</a>
         <SyncStatus />
         <nav aria-label="Main">
-          <a href="/">Home</a>
-          <a href="/?view=settings">Settings</a>
           {name && <span>Hi, {name}</span>}
-          <button type="button" onClick={signOut}>Sign out</button>
+          {signedIn && <a href="/?view=login&tab=bookings">My bookings</a>}
+          <a href="/?view=settings">Settings</a>
+          {signedIn ? <ProfileMenu /> : <a href="/?view=login">Sign in</a>}
         </nav>
       </header>
       <PendingSync />
+      {signedIn && <TurnAlert />}
       <div className="sb-body">{view === 'settings' ? <Settings /> : children}</div>
       <footer className="sb-footer">SlotBook. Book your slot and arrive just in time.</footer>
     </div>
