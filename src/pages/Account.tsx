@@ -7,7 +7,7 @@ import AdminLayout from './AdminLayout'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
 import './queue.css'
-
+import Layout from '../components/Layout'
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 
 export default function Account() {
@@ -81,12 +81,11 @@ export default function Account() {
     )
     if (me.role === 'admin') return <AdminLayout name={me.name} />
     if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-    return (
-      <>
-        <BookingFlow />
-        <button className="sb-signout" onClick={signOut}>Sign out</button>
-      </>
-    )
+      return (
+    <Layout>
+      <BookingFlow />
+    </Layout>
+  )
   }
 
    return (

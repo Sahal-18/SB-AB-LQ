@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import { getMyBookings, markBookingSynced, type MyBooking } from '../lib/myBookings';
 import CancelButton from './CancelButton';
 import ReminderButton from './ReminderButton';
+
 interface Row { id: string; token: number; status: string; starts_at: string; ends_at: string }
 
 interface Saved {
@@ -15,16 +16,27 @@ type Item = MyBooking & { status: string; customerName: string };
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
+// finished once cancelled, done, missed, or its start was over 2 hours ago
+const isPast = (b: Item) =>
+  ['done', 'no_show', 'cancelled'].includes(b.status) ||
+  (b.status !== 'serving' && Date.parse(b.starts_at) < Date.now() - 2 * 3600000);
+
 function Queue({ mine }: { mine: MyBooking }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
+  const [, setTick] = useState(0);
+
+  // refresh the wait time as the clock moves
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 30000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let live = true;
     async function load() {
       if (!navigator.onLine) {
-        if (!live) return;
-        setError('You are offline. Showing saved booking details; live queue will update when you reconnect.');
+        if (live) setError('You are offline. The queue will update when you reconnect.');
         return;
       }
       const start = new Date(mine.starts_at);
@@ -58,23 +70,24 @@ function Queue({ mine }: { mine: MyBooking }) {
     };
   }, [mine]);
 
-  if (!rows) {
-    if (mine.queued || mine.token === 0) {
-      return (
-        <>
-          <p className="sb-card" role="status">This booking is saved on this device and waiting to sync. It will get a token after it is sent to the server.</p>
-          <p role="alert">{error}</p>
-        </>
-      );
-    }
-    return <p role="status">{error || 'Loading...'}</p>;
-  }
+  const unsynced = mine.queued || !mine.token;
+  const me = rows?.find((r) => r.id === mine.id);
 
-  const me = rows.find((r) => r.id === mine.id);
+  if (!me && unsynced) {
+    return (
+      <>
+        <p className="sb-card" role="status">Saved on this device and waiting to sync. You will get a token once it is sent.</p>
+        <p role="alert">{error}</p>
+      </>
+    );
+  }
+  if (!rows) return <p role="status">{error || 'Loading...'}</p>;
+
   const serving = rows.find((r) => r.status === 'serving');
   const today = new Date(mine.starts_at).toDateString() === new Date().toDateString();
+  const upcoming = me?.status === 'booked' && Date.parse(me.starts_at) > Date.now();
 
-  let text = 'This booking is waiting to sync to the server.';
+  let text = 'This booking no longer exists.';
   if (me?.status === 'serving') text = 'It is your turn now.';
   else if (me?.status === 'done') text = 'Visit completed.';
   else if (me?.status === 'no_show') text = 'Marked as no-show.';
@@ -93,8 +106,12 @@ function Queue({ mine }: { mine: MyBooking }) {
   return (
     <>
       <p className="sb-card" role="status">{text}</p>
-      {me?.status === 'booked' && <CancelButton bookingId={mine.id} businessId={mine.business_id} startsAt={mine.starts_at} />}
-      <ReminderButton />
+      {upcoming && (
+        <>
+          <CancelButton bookingId={mine.id} businessId={mine.business_id} startsAt={mine.starts_at} />
+          <ReminderButton />
+        </>
+      )}
       <p role="alert">{error}</p>
     </>
   );
@@ -103,7 +120,7 @@ function Queue({ mine }: { mine: MyBooking }) {
 export default function MyBookings({ onBack }: { onBack: () => void }) {
   const [bookings, setBookings] = useState<Item[]>([]);
   const [open, setOpen] = useState<MyBooking | null>(null);
-  const [message, setMessage] = useState('Loadingâ€¦');
+  const [message, setMessage] = useState('Loading...');
 
   useEffect(() => {
     if (open) return; // reload each time the list is shown
@@ -114,50 +131,50 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
         customerName: b.customerName ?? 'You',
       })) as Item[];
 
-      if (!navigator.onLine) {
+      function showLocal(text: string, empty: string) {
         setBookings(local);
-        setMessage(local.length ? 'Offline: showing bookings saved on this device.' : 'Offline and no saved bookings on this device yet.');
-        return;
+        setMessage(local.length ? text : empty);
       }
 
-      const { data: auth } = await supabase.auth.getSession();
-      if (!auth.session) {
-        setBookings(local);
-        setMessage(local.length ? 'Showing bookings saved on this device. Sign in to refresh from server.' : 'Sign in to see your bookings.');
-        return;
+      if (!navigator.onLine) {
+        return showLocal('Offline: showing bookings saved on this device.', 'Offline and no saved bookings yet.');
       }
+      const { data: auth } = await supabase.auth.getSession();
+      if (!auth.session) return setMessage('Sign in to see your bookings.');
 
       const { data, error } = await supabase.from('bookings')
         .select('id, business_id, starts_at, token, status, customer_name, businesses(name), services(name)')
         .eq('user_id', auth.session.user.id)
         .order('starts_at', { ascending: false });
-
       if (error) {
-        setBookings(local);
-        setMessage(local.length ? 'Could not load from server. Showing bookings saved on this device.' : 'Could not load your bookings.');
-        return;
+        return showLocal('Could not reach the server. Showing saved bookings.', 'Could not load your bookings.');
       }
 
-      const rows = data as unknown as Saved[];
-      const remote = rows.map((r) => ({
+      const remote = (data as unknown as Saved[]).map((r) => ({
         id: r.id, business_id: r.business_id, starts_at: r.starts_at, token: r.token,
         status: r.status, customerName: r.customer_name,
         businessName: r.businesses.name, serviceName: r.services.name,
       })) as Item[];
       remote.forEach((r) => markBookingSynced(r.id, r.token, r.status));
 
-      const merged = [...remote];
-      for (const l of local) if (!merged.some((r) => r.id === l.id)) merged.push(l);
-      merged.sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+      // keep only the phone's bookings that have not reached the server yet
+      const waiting = local.filter((l) => (l.queued || !l.token) && !remote.some((r) => r.id === l.id));
+      const merged = [...remote, ...waiting];
       setBookings(merged);
       setMessage(merged.length ? '' : 'No bookings yet.');
     }
     void load();
   }, [open]);
 
+  const newestFirst = [...bookings].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+  const groups = [
+    { title: 'Upcoming', items: newestFirst.filter((b) => !isPast(b)).reverse() },
+    { title: 'Past', items: newestFirst.filter(isPast) },
+  ];
+
   return (
     <main className="sb">
-      <button type="button" className="sb-back" onClick={open ? () => setOpen(null) : onBack}>â† Back</button>
+      <button type="button" className="sb-back" onClick={open ? () => setOpen(null) : onBack}>&larr; Back</button>
       <header className="sb-header">
         <h1>{open ? 'Live queue' : 'Bookings'}</h1>
         {open && <p>{open.serviceName} at {open.businessName}, {when(open.starts_at)}</p>}
@@ -165,17 +182,26 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
       {open ? <Queue mine={open} /> : (
         <>
           <p role="status">{message}</p>
-          <ul>
-            {bookings.map((b) => (
-              <li key={b.id}>
-                <button type="button" className="sb-card" onClick={() => setOpen(b)}>
-                  <strong>{b.serviceName}{b.status === 'cancelled' && ' (Cancelled)'}{(b.queued || b.token === 0) && b.status !== 'cancelled' && ' (Pending sync)'}</strong>
-                  <span>Booked for {b.customerName}</span>
-                  <span>{b.businessName}, {when(b.starts_at)}{b.token ? `, token ${b.token}` : ', token pending'}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {groups.map((g) => g.items.length > 0 && (
+            <section key={g.title}>
+              <h2>{g.title}</h2>
+              <ul>
+                {g.items.map((b) => (
+                  <li key={b.id}>
+                    <button type="button" className="sb-card" onClick={() => setOpen(b)}>
+                      <strong>
+                        {b.serviceName}
+                        {b.status === 'cancelled' && ' (Cancelled)'}
+                        {(b.queued || !b.token) && b.status !== 'cancelled' && ' (Pending sync)'}
+                      </strong>
+                      <span>Booked for {b.customerName}</span>
+                      <span>{b.businessName}, {when(b.starts_at)}{b.token ? `, token ${b.token}` : ', token pending'}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </>
       )}
     </main>
