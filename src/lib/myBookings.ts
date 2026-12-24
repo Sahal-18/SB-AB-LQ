@@ -25,6 +25,7 @@ export function rememberBooking(booking: MyBooking) {
   try {
     const all = getMyBookings().filter((b) => b.id !== booking.id);
     localStorage.setItem(KEY, JSON.stringify([booking, ...all]));
+    window.dispatchEvent(new Event('mybookings'));
   } catch {
     // storage blocked: the booking is still saved in Supabase
   }

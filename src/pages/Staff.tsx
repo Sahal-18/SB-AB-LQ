@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { useQueue, DEMO_BUSINESS, type Booking } from '../lib/queue'
 import './queue.css'
+import { useAutoRefresh } from '../lib/useAutoRefresh'
+
 
 const clock = (t: string) => new Date(t)
   .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
@@ -15,6 +17,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
   const serving = rows.find(r => r.status === 'serving')
   const waiting = rows.filter(r => r.status === 'booked')
 
+  
   // refresh the time so No-show turns on without reloading the page
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 10000)
@@ -37,6 +40,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
     await load()
     setBusy(false)
   }
+useAutoRefresh(load)
 
   function noShow(r: Booking) {
     if (Date.now() < Date.parse(r.starts_at)) return
