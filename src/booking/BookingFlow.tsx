@@ -45,7 +45,7 @@ export default function BookingFlow() {
         <button type="button" onClick={() => setMine(true)}>My bookings</button>
       </header>
       {screen}
-      <footer className="sb-footer">SlotBook: book your slot, arrive just in time.</footer>
+
     </div>
   );
 }
