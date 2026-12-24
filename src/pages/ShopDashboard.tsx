@@ -4,6 +4,7 @@ import { signOut } from '../lib/signOut'
 import Staff from './Staff'
 import ShopSlots from './ShopSlots'
 import OtherBookings from './OtherBookings'
+import ShopProfile from './ShopProfile'
 import './queue.css'
 
 const LOOKS = {
@@ -13,7 +14,7 @@ const LOOKS = {
 }
 type Shop = { name: string; type: keyof typeof LOOKS }
 type Service = { id: string; name: string; duration_min: number; price: number }
-const TABS = ['Services', 'Slot book', "Today's bookings", 'Other bookings'] as const
+const TABS = ['Services', 'Slot book', "Today's bookings", 'Other bookings', 'Profile'] as const
 
 function Services({ businessId, example }: { businessId: string; example: string }) {
   const [list, setList] = useState<Service[]>([])
@@ -32,7 +33,7 @@ function Services({ businessId, example }: { businessId: string; example: string
     const form = e.currentTarget
     const f = new FormData(form)
     const { error } = await supabase.from('services').insert({
-      business_id: businessId, name: f.get('name'),
+      business_id: businessId, name: String(f.get('name')).trim(),
       duration_min: Number(f.get('minutes')), price: Number(f.get('price'))
     })
     setError(error?.message ?? '')
@@ -50,7 +51,7 @@ function Services({ businessId, example }: { businessId: string; example: string
     <section className="sb-queue">
       <h2>Services</h2>
       <form onSubmit={add}>
-        <label>Service name<input name="name" placeholder={example} required /></label>
+        <label>Service name<input name="name" placeholder={example} pattern=".*\S.*" required /></label>
         <label>Duration in minutes<input name="minutes" type="number" min="5" required /></label>
         <label>Price (₹)<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
@@ -72,10 +73,12 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
   const [shop, setShop] = useState<Shop>()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Services')
 
-  useEffect(() => {
-    void supabase.from('businesses').select('name, type').eq('id', businessId).single()
-      .then(({ data }) => { if (data) setShop(data as Shop) })
+  const loadShop = useCallback(async () => {
+    const { data } = await supabase.from('businesses')
+      .select('name, type').eq('id', businessId).single()
+    if (data) setShop(data as Shop)
   }, [businessId])
+  useEffect(() => { void loadShop() }, [loadShop])
 
   if (!shop) return <p>Loading shop…</p>
   const look = LOOKS[shop.type]
@@ -91,6 +94,7 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
       {tab === 'Slot book' && <ShopSlots businessId={businessId} />}
       {tab === "Today's bookings" && <Staff businessId={businessId} />}
       {tab === 'Other bookings' && <OtherBookings businessId={businessId} />}
+      {tab === 'Profile' && <ShopProfile businessId={businessId} onSaved={loadShop} />}
     </div>
   )
 }
