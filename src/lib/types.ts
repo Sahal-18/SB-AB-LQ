@@ -1,7 +1,7 @@
 export interface Business {
   id: string;
   name: string;
-  type: 'salon' | 'clinic' | 'carwash';
+  type: string; // categories.id
   city: string;
   lat: number;
   lng: number;

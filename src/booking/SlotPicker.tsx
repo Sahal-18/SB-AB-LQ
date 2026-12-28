@@ -4,7 +4,7 @@ import { makeSlots, nextDays, type Range } from '../lib/slots';
 import { saveBooking } from '../lib/saveBooking';
 import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
-
+import { enableReminders } from '../lib/push';
 interface Props { business: Business; service: Service; onBack: () => void }
 type Slot = ReturnType<typeof makeSlots>[number];
 
@@ -50,6 +50,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
 
   async function book() {
     if (!slot || !nameOk) return;
+    void enableReminders();
     setSaving(true);
     setMessage('');
     const id = crypto.randomUUID();
