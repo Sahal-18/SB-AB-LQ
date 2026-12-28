@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import MyBookings from './MyBookings';
 import CategoryHome from './CategoryHome';
-import type { BusinessType } from './categories';
 import BusinessList from './BusinessList';
 import SlotPicker from './SlotPicker';
 import ServiceList from './ServiceList';
@@ -9,7 +8,7 @@ import './booking.css';
 import type { Business, Service } from '../lib/types';
 
 export default function BookingFlow() {
-  const [category, setCategory] = useState<BusinessType | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [service, setService] = useState<Service | null>(null);
 
