@@ -176,7 +176,7 @@ export default function Account() {
   }
 
   const title = { login: 'Sign in', register: 'Register', forgot: 'Reset password' }[mode]
-  {/* const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode] */}
+  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode] 
 
   return (
     <div className="sb-home">
