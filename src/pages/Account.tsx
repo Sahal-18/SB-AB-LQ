@@ -7,6 +7,8 @@ import AdminLayout from './AdminLayout'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
 import './queue.css'
+import WashAlerts from './WashAlerts'
+
 
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
 const STRONG = '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}'
@@ -149,8 +151,9 @@ export default function Account() {
     )
     if (me.role === 'admin') return <AdminLayout name={me.name} />
     if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-    return (
+       return (
       <>
+        <WashAlerts />
         <BookingFlow />
         <button className="sb-signout" onClick={signOut}>Sign out</button>
       </>

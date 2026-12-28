@@ -6,6 +6,8 @@ import ShopSlots from './ShopSlots'
 import OtherBookings from './OtherBookings'
 import ShopProfile from './ShopProfile'
 import './queue.css'
+import CarWashShop from './CarWashShop'
+import CarWashSlots from './CarWashSlots'
 
 const LOOKS = {
   salon: { title: 'Salon', color: '#8e2f6b', example: 'Facial' },
@@ -91,8 +93,10 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
         <button onClick={signOut}>Sign out</button>
       </nav>
       {tab === 'Services' && <Services businessId={businessId} example={look.example} />}
-      {tab === 'Slot book' && <ShopSlots businessId={businessId} />}
-      {tab === "Today's bookings" && <Staff businessId={businessId} />}
+      {tab === 'Slot book' && (shop.type === 'carwash'
+           ? <CarWashSlots businessId={businessId} /> : <ShopSlots businessId={businessId} />)}
+      {tab === "Today's bookings" && (shop.type === 'carwash'
+        ? <CarWashShop businessId={businessId} /> : <Staff businessId={businessId} />)}
       {tab === 'Other bookings' && <OtherBookings businessId={businessId} />}
       {tab === 'Profile' && <ShopProfile businessId={businessId} onSaved={loadShop} />}
     </div>

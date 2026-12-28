@@ -5,6 +5,7 @@ import type { BusinessType } from './categories';
 import BusinessList from './BusinessList';
 import SlotPicker from './SlotPicker';
 import ServiceList from './ServiceList';
+import CarWashBooking from '../pages/CarWashBooking';
 import './booking.css';
 import type { Business, Service } from '../lib/types';
 
@@ -15,8 +16,8 @@ export default function BookingFlow() {
 
   // a push notification opens /queue
   const [mine, setMine] = useState(() =>
-  window.location.pathname === '/queue' ||
-  new URLSearchParams(window.location.search).get('tab') === 'bookings');
+    window.location.pathname === '/queue' ||
+    new URLSearchParams(window.location.search).get('tab') === 'bookings');
 
   function goHome() {
     setMine(false);
@@ -32,6 +33,9 @@ export default function BookingFlow() {
     screen = <MyBookings onBack={() => setMine(false)} />;
   } else if (!business) {
     screen = <BusinessList category={category!} onSelect={setBusiness} onBack={() => setCategory(null)} />;
+  } else if (business.type === 'carwash') {
+    // car washes use the washer-based booking screen
+    screen = <CarWashBooking businessId={business.id} onBack={() => setBusiness(null)} />;
   } else if (service) {
     screen = <SlotPicker business={business} service={service} onBack={() => setService(null)} />;
   } else {
@@ -45,7 +49,6 @@ export default function BookingFlow() {
         <button type="button" onClick={() => setMine(true)}>My bookings</button>
       </header>
       {screen}
-
     </div>
   );
 }
