@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/signOut'
@@ -7,8 +7,14 @@ import AdminLayout from './AdminLayout'
 import BookingFlow from '../booking/BookingFlow'
 import '../booking/booking.css'
 import './queue.css'
+import WashAlerts from './WashAlerts'
 
-type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string }
+
+import { useCategories } from '../lib/categories'
+import Layout from '../components/Layout'
+
+
+type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string; userId: string }
 const STRONG = '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}'
 const RULE = 'At least 8 characters with a capital, a small letter, a number and a symbol.'
 
@@ -35,6 +41,7 @@ function PasswordInput({ name, label, strong }: { name: string; label: string; s
 }
 
 export default function Account() {
+  const categories = useCategories().filter(c => c.active)
   const [session, setSession] = useState<Session | null>()
   const [me, setMe] = useState<Me>()
   const [mode, setMode] = useState<'login' | 'register' | 'forgot'>('login')
@@ -62,11 +69,12 @@ export default function Account() {
 
   const userId = session?.user.id
   useEffect(() => {
-    setMe(undefined)
     if (!userId || recovering) return
-    async function load(id: string) {
+    let active = true
+    void (async () => {
       const { data: p, error } = await supabase.from('profiles')
-        .select('role, full_name, blocked').eq('id', id).single()
+        .select('role, full_name, blocked').eq('id', userId).single()
+      if (!active) return
       if (error) return setMessage('Could not load your account. Refresh to try again.')
       if (p.blocked) {
         setMessage('Your account is blocked. Contact the admin.')
@@ -76,7 +84,8 @@ export default function Account() {
       let shopId: string | undefined
       if (p.role === 'shop') {
         const { data: shop } = await supabase.from('businesses')
-          .select('id, status').eq('owner_id', id).single()
+          .select('id, status').eq('owner_id', userId).single()
+        if (!active) return
         if (shop?.status !== 'approved') {
           setMessage(shop?.status === 'rejected'
             ? 'Your shop was not approved. Contact the admin.'
@@ -88,9 +97,9 @@ export default function Account() {
         shopId = shop.id
       }
       setMessage('')
-      setMe({ role: p.role, name: p.full_name, shopId })
-    }
-    void load(userId)
+      setMe({ role: p.role, name: p.full_name, shopId, userId })
+    })()
+    return () => { active = false }
   }, [userId, recovering])
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -125,7 +134,7 @@ export default function Account() {
     setMessage('Password changed. Sign in with the new one.')
   }
 
-  if (session === undefined) return <main>Loading…</main>
+  if (session === undefined) return <main>Loading�</main>
 
   if (recovering && session) return (
     <main className="sb sb-auth">
@@ -141,24 +150,33 @@ export default function Account() {
   )
 
   if (session) {
-    if (!me) return (
+    if (!me || me.userId !== session.user.id) return (
       <main className="sb-queue">
         <p>{message || 'Loading…'}</p>
         <button onClick={signOut}>Sign out</button>
       </main>
     )
-    if (me.role === 'admin') return <AdminLayout name={me.name} />
-    if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-    return (
-      <>
-        <BookingFlow />
-        <button className="sb-signout" onClick={signOut}>Sign out</button>
-      </>
-    )
+   if (session) {
+  if (!me || me.userId !== session.user.id) return (
+    <main className="sb-queue">
+      <p>{message || 'Loading…'}</p>
+      <button onClick={signOut}>Sign out</button>
+    </main>
+  )
+  if (me.role === 'admin') return <AdminLayout name={me.name} />
+  if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
+  return (
+    <Layout name={me.name}>
+      <WashAlerts />
+      <BookingFlow />
+    </Layout>
+  )
+}
+  
   }
 
   const title = { login: 'Sign in', register: 'Register', forgot: 'Reset password' }[mode]
-  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode]
+  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode] 
 
   return (
     <div className="sb-home">
@@ -191,9 +209,7 @@ export default function Account() {
               <label>Shop name<input name="shop_name" pattern=".*\S.*" required /></label>
               <label>Category
                 <select name="type">
-                  <option value="salon">Salon</option>
-                  <option value="clinic">Clinic</option>
-                  <option value="carwash">Car wash</option>
+                  {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
               <label>Address<input name="address" pattern=".*\S.*" required /></label>

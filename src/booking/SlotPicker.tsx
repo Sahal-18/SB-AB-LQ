@@ -4,13 +4,12 @@ import { makeSlots, nextDays, type Range } from '../lib/slots';
 import { saveBooking } from '../lib/saveBooking';
 import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
-
+import { enableReminders } from '../lib/push';
 interface Props { business: Business; service: Service; onBack: () => void }
 type Slot = ReturnType<typeof makeSlots>[number];
 
 const dayName = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const timeName = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
-// letters (any language), spaces, dot, apostrophe and hyphen; 2 to 60 characters
 const validName = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,59}$/u;
 
 export default function SlotPicker({ business, service, onBack }: Props) {
@@ -50,6 +49,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
 
   async function book() {
     if (!slot || !nameOk) return;
+    void enableReminders();
     setSaving(true);
     setMessage('');
     const id = crypto.randomUUID();

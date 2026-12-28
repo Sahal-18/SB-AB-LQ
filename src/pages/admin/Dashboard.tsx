@@ -1,3 +1,4 @@
+import { useCategories } from '../../lib/categories'
 import { useEffect, useState } from 'react'
 import { type Category, type Shop, type User } from './data'
 import Filter from './Filter'
@@ -33,12 +34,6 @@ function Bar({ label, value, total, color }: { label: string; value: number; tot
   )
 }
 
-const slices = [
-  { id: 'salon', label: 'Salon', color: 'text-indigo-500' },
-  { id: 'clinic', label: 'Clinic', color: 'text-teal-500' },
-  { id: 'carwash', label: 'Car wash', color: 'text-amber-500' },
-]
-
 function Donut({ shops, selected }: { shops: Shop[]; selected: Category }) {
   const [drawn, setDrawn] = useState(false)
   const [hovered, setHovered] = useState('')
@@ -46,7 +41,8 @@ function Donut({ shops, selected }: { shops: Shop[]; selected: Category }) {
     const frame = requestAnimationFrame(() => setDrawn(true))
     return () => cancelAnimationFrame(frame)
   }, [])
-  const counts = slices.map(c => ({ ...c, value: shops.filter(s => s.type === c.id).length }))
+  const categories = useCategories()
+  const counts = categories.map(c => ({ id: c.id, label: c.name, color: c.color, value: shops.filter(s => s.type === c.id).length }))
   const total = counts.reduce((sum, c) => sum + c.value, 0)
   const share = (value: number) => (total ? (value / total) * 100 : 0)
   const active = counts.find(c => c.id === (hovered || selected))
@@ -63,8 +59,9 @@ function Donut({ shops, selected }: { shops: Shop[]; selected: Category }) {
             <circle key={c.id} cx="50" cy="50" r="40" fill="none" stroke="currentColor"
               strokeWidth={active?.id === c.id ? 18 : 14}
               pathLength="100" strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start}
+              style={{ color: c.color }}
               onMouseEnter={() => setHovered(c.id)} onMouseLeave={() => setHovered('')}
-              className={`cursor-pointer transition-all duration-500 ease-out motion-reduce:transition-none ${c.color} ${active && active.id !== c.id ? 'opacity-30' : ''}`} />
+              className={`cursor-pointer transition-all duration-500 ease-out motion-reduce:transition-none ${active && active.id !== c.id ? 'opacity-30' : ''}`} />
           )
         })}
       </svg>

@@ -1,22 +1,22 @@
 import { useState } from 'react';
 import MyBookings from './MyBookings';
 import CategoryHome from './CategoryHome';
-import type { BusinessType } from './categories';
 import BusinessList from './BusinessList';
 import SlotPicker from './SlotPicker';
 import ServiceList from './ServiceList';
+import CarWashBooking from '../pages/CarWashBooking';
 import './booking.css';
 import type { Business, Service } from '../lib/types';
 
 export default function BookingFlow() {
-  const [category, setCategory] = useState<BusinessType | null>(null);
+  const [category, setCategory] = useState<string | null>(null);
   const [business, setBusiness] = useState<Business | null>(null);
   const [service, setService] = useState<Service | null>(null);
 
   // a push notification opens /queue
   const [mine, setMine] = useState(() =>
-  window.location.pathname === '/queue' ||
-  new URLSearchParams(window.location.search).get('tab') === 'bookings');
+    window.location.pathname === '/queue' ||
+    new URLSearchParams(window.location.search).get('tab') === 'bookings');
 
   function goHome() {
     setMine(false);
@@ -30,12 +30,14 @@ export default function BookingFlow() {
   let screen;
   if (mine) {
     screen = <MyBookings onBack={() => setMine(false)} />;
-  } else if (!business) {
+    } else if (!business) {
     screen = <BusinessList category={category!} onSelect={setBusiness} onBack={() => setCategory(null)} />;
-  } else if (service) {
-    screen = <SlotPicker business={business} service={service} onBack={() => setService(null)} />;
-  } else {
+  } else if (!service) {
     screen = <ServiceList business={business} onSelect={setService} onBack={() => setBusiness(null)} />;
+  } else if (business.type === 'carwash') {
+    screen = <CarWashBooking businessId={business.id} serviceId={service.id} onBack={() => setService(null)} />;
+  } else {
+    screen = <SlotPicker business={business} service={service} onBack={() => setService(null)} />;
   }
 
   return (
@@ -45,7 +47,6 @@ export default function BookingFlow() {
         <button type="button" onClick={() => setMine(true)}>My bookings</button>
       </header>
       {screen}
-
     </div>
   );
 }

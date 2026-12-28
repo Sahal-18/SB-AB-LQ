@@ -1,6 +1,7 @@
-import { categories, type BusinessType } from './categories';
+import { useCategories } from '../lib/categories';
+import { CategoryIcon } from './categories';
 
-interface Props { onPick: (t: BusinessType) => void; onMine: () => void }
+interface Props { onPick: (t: string) => void; onMine: () => void }
 
 const steps = [
   ['Choose a service', 'Pick a salon, car wash or clinic near you.'],
@@ -9,6 +10,7 @@ const steps = [
 ];
 
 export default function CategoryHome({ onPick, onMine }: Props) {
+  const categories = useCategories().filter(c => c.active);
   return (
     <div className="sb-home">
       <header className="sb-bar">
@@ -23,12 +25,12 @@ export default function CategoryHome({ onPick, onMine }: Props) {
         <h2>What would you like to book?</h2>
         <ul className="sb-tiles">
           {categories.map((c) => (
-            <li key={c.type}>
-              <button type="button" className="sb-card sb-tile" onClick={() => onPick(c.type)}>
-                <span className="sb-icon">{c.icon}</span>
-                <strong>{c.label}</strong>
+            <li key={c.id}>
+              <button type="button" className="sb-card sb-tile" onClick={() => onPick(c.id)}>
+                <span className="sb-icon"><CategoryIcon id={c.id} /></span>
+                <strong>{c.name}</strong>
                 <small>{c.hint}</small>
-                <b>View {c.title.toLowerCase()} →</b>
+                <b>View {c.plural.toLowerCase()} →</b>
               </button>
             </li>
           ))}

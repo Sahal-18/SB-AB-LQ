@@ -4,17 +4,10 @@ import { useAutoRefresh } from '../../lib/useAutoRefresh'
 
 
 export type Status = 'pending' | 'approved' | 'rejected' | 'blocked'
-export type Category = 'all' | 'salon' | 'clinic' | 'carwash'
+export type Category = string // 'all' or categories.id
 export type Shop = { id: string; name: string; type: string; city: string; address: string; phone: string; status: Status
   owner_id?: string; lat?: number | null; lng?: number | null; [key: string]: unknown }
 export type User = { id: string; role: 'user' | 'shop' | 'admin'; full_name: string | null; phone?: string | null; blocked?: boolean }
-
-export const categories: { id: Category; label: string }[] = [
-  { id: 'all', label: 'All' },
-  { id: 'salon', label: 'Salon' },
-  { id: 'clinic', label: 'Clinic' },
-  { id: 'carwash', label: 'Car wash' },
-]
 
 export function useAdminData() {
   const [shops, setShops] = useState<Shop[]>([])
