@@ -3,10 +3,10 @@ import { supabase } from '../lib/supabase';
 import { db } from '../lib/db';
 import { useCached } from '../lib/useCached';
 import type { Business } from '../lib/types';
-import { categories, type BusinessType } from './categories';
+import { useCategories } from '../lib/categories';
 
 interface Props {
-  category: BusinessType;
+  category: string;
   onBack: () => void;
   onSelect: (b: Business) => void;
 }
@@ -23,6 +23,7 @@ function km(a: Point, b: Point) {
 const clock = (t: string) =>
   new Date(`2000-01-01T${t}`).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 export default function BusinessList({ category, onBack, onSelect }: Props) {
+  const categories = useCategories();
   const { rows, loading, error } = useCached<Business>(
     () => db.businesses.toArray(),
     () => supabase.from('businesses').select('*').order('name'),
@@ -55,7 +56,7 @@ export default function BusinessList({ category, onBack, onSelect }: Props) {
     <main className="sb">
       <button type="button" className="sb-back" onClick={onBack}>← Back</button>
       <header className="sb-header">
-        <h1>{categories.find((c) => c.type === category)?.title}</h1>
+        <h1>{categories.find((c) => c.id === category)?.plural}</h1>
       </header>
       <div className="sb-tools">
         <label>City

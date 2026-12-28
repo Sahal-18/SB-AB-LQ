@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { flush, syncDb, type QueuedWrite } from '../lib/outbox'
+// import { useLiveQuery } from 'dexie-react-hooks'
+// import { flush, syncDb, type QueuedWrite } from '../lib/outbox'
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024 ? `${(bytes / 1024).toFixed(1)} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`
@@ -14,9 +14,9 @@ export default function Settings() {
   const [usage, setUsage] = useState(0)
   const [quota, setQuota] = useState(0)
   const [message, setMessage] = useState('')
-  const [syncing, setSyncing] = useState(false)
-  const items = useLiveQuery(() => syncDb.outbox.orderBy('id').toArray(), [], [] as QueuedWrite[])
-  const pending = items.filter((i: QueuedWrite) => i.state === 'pending').length
+  // const [syncing, setSyncing] = useState(false)
+  // const items = useLiveQuery(() => syncDb.outbox.orderBy('id').toArray(), [], [] as QueuedWrite[])
+  // const pending = items.filter((i: QueuedWrite) => i.state === 'pending').length
   const percent = quota ? (usage / quota) * 100 : 0
 
   const refresh = useCallback(async () => {
@@ -45,15 +45,15 @@ export default function Settings() {
     await refresh()
   }
 
-  async function syncNow() {
-    setSyncing(true)
-    try {
-      await flush()
-      await refresh()
-    } finally {
-      setSyncing(false)
-    }
-  }
+  // async function syncNow() {
+  //   setSyncing(true)
+  //   try {
+  //     await flush()
+  //     await refresh()
+  //   } finally {
+  //     setSyncing(false)
+  //   }
+  // }
 
   return (
     <div className="mx-auto w-full max-w-xl space-y-4 p-4 text-left">
@@ -94,7 +94,7 @@ export default function Settings() {
         {message && <p role="status" className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-700">{message}</p>}
       </section>
 
-      <section className={card}>
+      {/* <section className={card}>
         <div className="flex items-center justify-between gap-3">
           <h2 className="font-semibold text-gray-900">
             Pending sync
@@ -130,7 +130,7 @@ export default function Settings() {
             ))}
           </ul>
         )}
-      </section>
+      </section> */}
     </div>
   )
 }

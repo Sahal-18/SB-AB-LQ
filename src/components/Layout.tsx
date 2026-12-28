@@ -7,6 +7,8 @@ import PendingSync from '../booking/PendingSync'
 import TurnAlert from '../booking/TurnAlert'
 import ProfileMenu from './ProfileMenu'
 import { useBookingReminders } from '../booking/useBookingReminders'
+import { useDelayNotice } from '../lib/useDelayNotice'
+
 
 
 
@@ -14,17 +16,23 @@ export default function Layout({ children, name }: { children: ReactNode; name?:
   const view = new URLSearchParams(window.location.search).get('view')
   const [signedIn, setSignedIn] = useState(false)
   useBookingReminders()
+  const delays = useDelayNotice()
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
     return () => data.subscription.unsubscribe()
   }, [])
 
+  {Object.values(delays).some(m => m > 0) && (
+    <p role="status">Your booking is running about {Math.max(...Object.values(delays))} min late.</p>
+  )}
+
   return (
     <div className="sb-app">
       <header className="sb-header">
         <a className="sb-logo" href="/">SlotBook</a>
         <SyncStatus />
+        
         <nav aria-label="Main">
           {name && <span>Hi, {name}</span>}
           {signedIn && <a href="/?view=login&tab=bookings">My bookings</a>}

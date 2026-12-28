@@ -2,35 +2,37 @@
 import { supabase } from '../lib/supabase';
 import { getMyBookings, markBookingSynced, type MyBooking } from '../lib/myBookings';
 import CancelButton from './CancelButton';
-import ReminderButton from './ReminderButton';
-
+import RescheduleButton from './RescheduleButton';
 interface Row { id: string; token: number; status: string; starts_at: string; ends_at: string }
 
 interface Saved {
-  id: string; business_id: string; starts_at: string; token: number; status: string; customer_name: string;
+  id: string; business_id: string; starts_at: string; ends_at: string; token: number; status: string; customer_name: string;
   businesses: { name: string }; services: { name: string };
 }
 
-type Item = MyBooking & { status: string; customerName: string };
+type Item = MyBooking & { status: string; customerName: string; endsAt?: string };
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 
-// finished once cancelled, done, missed, or its start was over 2 hours ago
+// past once cancelled, done, missed, or the slot's end time has gone
 const isPast = (b: Item) =>
   ['done', 'no_show', 'cancelled'].includes(b.status) ||
-  (b.status !== 'serving' && Date.parse(b.starts_at) < Date.now() - 2 * 3600000);
+  Date.now() >= (b.endsAt ? Date.parse(b.endsAt) : Date.parse(b.starts_at) + 3600000);
+
+// re-draw as the clock moves
+function useClock() {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setTick((n) => n + 1), 15000);
+    return () => clearInterval(timer);
+  }, []);
+}
 
 function Queue({ mine }: { mine: MyBooking }) {
   const [rows, setRows] = useState<Row[] | null>(null);
   const [error, setError] = useState('');
-  const [, setTick] = useState(0);
-
-  // refresh the wait time as the clock moves
-  useEffect(() => {
-    const timer = setInterval(() => setTick((n) => n + 1), 30000);
-    return () => clearInterval(timer);
-  }, []);
+  useClock();
 
   useEffect(() => {
     let live = true;
@@ -88,11 +90,11 @@ function Queue({ mine }: { mine: MyBooking }) {
   const upcoming = me?.status === 'booked' && Date.parse(me.starts_at) > Date.now();
 
   let text = 'This booking no longer exists.';
-  if (me?.status === 'serving') text = 'It is your turn now.';
-  else if (me?.status === 'done') text = 'Visit completed.';
+  if (me?.status === 'done') text = 'Visit completed.';
   else if (me?.status === 'no_show') text = 'Marked as no-show.';
   else if (me?.status === 'cancelled') text = 'Booking cancelled.';
   else if (me && Date.parse(me.ends_at) <= Date.now()) text = 'This slot has passed.';
+  else if (me?.status === 'serving') text = 'It is your turn now.';
   else if (me && Date.parse(me.starts_at) <= Date.now()) text = `Token ${me.token}. Your slot time has started. Please see the staff.`;
   else if (me && !today) text = `Token ${me.token}. The queue opens on the day of your visit.`;
   else if (me) {
@@ -106,12 +108,7 @@ function Queue({ mine }: { mine: MyBooking }) {
   return (
     <>
       <p className="sb-card" role="status">{text}</p>
-      {upcoming && (
-        <>
-          <CancelButton bookingId={mine.id} businessId={mine.business_id} startsAt={mine.starts_at} />
-          <ReminderButton />
-        </>
-      )}
+      {upcoming && <CancelButton bookingId={mine.id} businessId={mine.business_id} startsAt={mine.starts_at} />}
       <p role="alert">{error}</p>
     </>
   );
@@ -121,6 +118,7 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
   const [bookings, setBookings] = useState<Item[]>([]);
   const [open, setOpen] = useState<MyBooking | null>(null);
   const [message, setMessage] = useState('Loading...');
+  useClock();
 
   useEffect(() => {
     if (open) return; // reload each time the list is shown
@@ -143,7 +141,7 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
       if (!auth.session) return setMessage('Sign in to see your bookings.');
 
       const { data, error } = await supabase.from('bookings')
-        .select('id, business_id, starts_at, token, status, customer_name, businesses(name), services(name)')
+        .select('id, business_id, starts_at, ends_at, token, status, customer_name, businesses(name), services(name)')
         .eq('user_id', auth.session.user.id)
         .order('starts_at', { ascending: false });
       if (error) {
@@ -151,7 +149,7 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
       }
 
       const remote = (data as unknown as Saved[]).map((r) => ({
-        id: r.id, business_id: r.business_id, starts_at: r.starts_at, token: r.token,
+        id: r.id, business_id: r.business_id, starts_at: r.starts_at, endsAt: r.ends_at, token: r.token,
         status: r.status, customerName: r.customer_name,
         businessName: r.businesses.name, serviceName: r.services.name,
       })) as Item[];
@@ -179,7 +177,12 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
         <h1>{open ? 'Live queue' : 'Bookings'}</h1>
         {open && <p>{open.serviceName} at {open.businessName}, {when(open.starts_at)}</p>}
       </header>
-      {open ? <Queue mine={open} /> : (
+           {open ? (
+        <>
+          <Queue mine={open} />
+          <RescheduleButton bookingId={open.id} businessId={open.business_id} onMoved={() => setOpen(null)} />
+        </>
+      ) :  (
         <>
           <p role="status">{message}</p>
           {groups.map((g) => g.items.length > 0 && (

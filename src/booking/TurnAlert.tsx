@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../lib/supabase';
+import { enableReminders } from '../lib/push';
 
 interface Booking { id: string; business_id: string; starts_at: string; ends_at: string; status: string; token: number }
+
 function beep() {
   try {
     const audio = new AudioContext();
@@ -15,12 +17,16 @@ function beep() {
     // sound is not available
   }
 }
+
 export default function TurnAlert() {
   const [alert, setAlert] = useState<{ title: string; text: string } | null>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const shown = useRef(new Set<string>());
 
   useEffect(() => {
+    // re-register silently if this device already allowed notifications
+    if ('Notification' in window && Notification.permission === 'granted') void enableReminders();
+
     async function check(changed: Booking) {
       const { data: auth } = await supabase.auth.getSession();
       const userId = auth.session?.user.id;
@@ -33,10 +39,10 @@ export default function TurnAlert() {
       end.setDate(end.getDate() + 1);
 
       const { data } = await supabase.from('bookings')
-        .select('id, business_id, starts_at, ends_at, status, token, user_id')
+        .select('id, business_id, starts_at, ends_at, status, token, user_id, services(name), businesses(name)')
         .eq('business_id', changed.business_id)
         .gte('starts_at', day.toISOString()).lt('starts_at', end.toISOString());
-      const rows = (data ?? []) as (Booking & { user_id: string })[];
+      const rows = (data ?? []) as unknown as (Booking & { user_id: string; services: { name: string }; businesses: { name: string } })[];
 
       for (const mine of rows.filter((r) => r.user_id === userId)) {
         const ahead = rows.filter((r) => r.starts_at < mine.starts_at &&
@@ -55,7 +61,8 @@ export default function TurnAlert() {
         const key = `${mine.id}-${next?.title}`;
         if (next && !shown.current.has(key)) {
           shown.current.add(key);
-          setAlert(next);
+          const at = new Date(mine.starts_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+          setAlert({ title: next.title, text: `${mine.services.name} at ${mine.businesses.name}, ${at}. ${next.text}` });
           beep();
           navigator.vibrate?.(300);
         }

@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import { enableReminders } from '../lib/push'
 
 const box: CSSProperties = { border: 0, borderRadius: '1rem', padding: '1.5rem', width: 'min(90vw, 24rem)', color: '#14231d' }
 const field: CSSProperties = { display: 'block', boxSizing: 'border-box', width: '100%', minHeight: 44, margin: '.25rem 0 .9rem', padding: '0 .75rem', border: '1px solid #c9dcd3', borderRadius: '.6rem', font: 'inherit' }
@@ -16,6 +17,8 @@ export default function ProfileMenu() {
   const [current, setCurrent] = useState('')
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+
+  const [reminder, setReminder] = useState('')
 
   async function edit() {
     menu.current?.close()
@@ -76,8 +79,16 @@ export default function ProfileMenu() {
       </button>
 
       <dialog ref={menu} aria-label="Profile"
-  style={{ ...box, position: 'fixed', inset: '76px 16px auto auto', margin: 0, width: '15rem', padding: '1rem', boxShadow: '0 10px 30px #0004' }}>
+        style={{ ...box, position: 'fixed', inset: '76px 16px auto auto', margin: 0, width: '15rem', padding: '1rem', boxShadow: '0 10px 30px #0004' }}>
         <button type="button" style={plain} onClick={() => void edit()}>Edit profile</button>
+        <button type="button" onClick={async () => setReminder(await enableReminders())}
+  style={{ ...plain, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '.5rem' }}>
+  <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M6 9a6 6 0 0 1 12 0c0 6 2 8 2 8H4s2-2 2-8M10 21h4" />
+  </svg>
+  Turn on reminders
+</button>
+        <p role="status">{reminder}</p>
         <button type="button" style={main} onClick={() => void signOut()}>Sign out</button>
         <button type="button" style={{ ...plain, border: 0 }} onClick={() => menu.current?.close()}>Close</button>
       </dialog>

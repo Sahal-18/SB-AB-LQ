@@ -4,9 +4,11 @@ import { useQueue, DEMO_BUSINESS, type Booking } from '../lib/queue'
 import './queue.css'
 import { useAutoRefresh } from '../lib/useAutoRefresh'
 
-
-const clock = (t: string) => new Date(t)
+const clock = (t: string | number) => new Date(t)
   .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
+
+type Row = Booking & { service_id?: string; delay_min?: number; extra_min?: number }
+const after = (time: string, minutes = 0) => Date.parse(time) + minutes * 60000
 
 export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: string }) {
   const { rows, live, error, load } = useQueue(businessId)
@@ -14,10 +16,12 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
   const [now, setNow] = useState(Date.now())
-  const serving = rows.find(r => r.status === 'serving')
+  const [extra, setExtra] = useState(10)
+  const serving: Row | undefined = rows.find(r => r.status === 'serving')
   const waiting = rows.filter(r => r.status === 'booked')
 
-  
+  useAutoRefresh(load)
+
   // refresh the time so No-show turns on without reloading the page
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 10000)
@@ -29,8 +33,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
       .then(({ data }) => setServices(Object.fromEntries((data ?? []).map(s => [s.id, s.name]))))
   }, [businessId])
 
-  const serviceName = (r: Booking) =>
-    services[(r as Booking & { service_id: string }).service_id] ?? 'Service'
+  const serviceName = (r: Row) => services[r.service_id ?? ''] ?? 'Service'
 
   async function act(request: PromiseLike<{ error: unknown }>) {
     setBusy(true)
@@ -40,10 +43,9 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
     await load()
     setBusy(false)
   }
-useAutoRefresh(load)
 
-  function noShow(r: Booking) {
-    if (Date.now() < Date.parse(r.starts_at)) return
+  function noShow(r: Row) {
+    if (Date.now() < after(r.starts_at, r.delay_min)) return
     if (!window.confirm(`Mark token ${r.token}, ${r.customer_name}, as no-show? This cannot be undone.`)) return
     void act(supabase.from('bookings').update({ status: 'no_show' }).eq('id', r.id))
   }
@@ -58,11 +60,24 @@ useAutoRefresh(load)
         }))}>
         {waiting.length ? 'Call next' : 'Finish current'}
       </button>
+      {serving && (
+        <div>
+          <label>Token {serving.token} needs more time
+            <select value={extra} onChange={e => setExtra(Number(e.target.value))}>
+              {[5, 10, 15, 20, 30, 45, 60].map(m => <option key={m} value={m}>{m} min</option>)}
+            </select>
+          </label>
+          <button disabled={busy}
+            onClick={() => act(supabase.rpc('add_delay', { p_booking: serving.id, p_minutes: extra }))}>
+            Add time
+          </button>
+        </div>
+      )}
       {(failed || error) && <p role="alert">{failed || error}</p>}
       {!rows.length && <p>No bookings for today yet.</p>}
       <ul>
-        {rows.map(r => {
-          const early = now < Date.parse(r.starts_at)
+        {rows.map((r: Row) => {
+          const early = now < after(r.starts_at, r.delay_min)
           return (
             <li key={r.id}>
               <strong>{r.token}</strong>
@@ -70,11 +85,17 @@ useAutoRefresh(load)
                 <strong>{clock(r.starts_at)} to {clock(r.ends_at)}</strong><br />
                 {serviceName(r)}<br />
                 {r.customer_name}, {r.status.replace('_', ' ')}
+                {r.status === 'booked' && !!r.delay_min && (
+                  <><br /><strong role="status">Delayed {r.delay_min} min, expected {clock(after(r.starts_at, r.delay_min))}</strong></>
+                )}
+                {r.status === 'serving' && !!r.extra_min && (
+                  <><br /><strong>Extra time: {r.extra_min} min</strong></>
+                )}
               </span>
               {(r.status === 'booked' || r.status === 'serving') &&
                 <button disabled={busy || early} onClick={() => noShow(r)}
                   aria-label={`Mark token ${r.token} as no-show`}>
-                  {early ? `No-show after ${clock(r.starts_at)}` : 'No-show'}
+                  {early ? `No-show after ${clock(after(r.starts_at, r.delay_min))}` : 'No-show'}
                 </button>}
             </li>
           )

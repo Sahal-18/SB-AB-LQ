@@ -1,0 +1,47 @@
+import { useEffect, useId, useState } from 'react'
+import { supabase } from '../lib/supabase'
+import { notify } from '../lib/reminders'
+import { getMyBookings } from './myBookings'
+
+type Row = { id: string; delay_min: number; delay_notice: boolean; status: string }
+
+// Returns { bookingId: minutes late } and notifies the next person in line
+export function useDelayNotice() {
+  const channelId = useId()
+  const [delays, setDelays] = useState<Record<string, number>>({})
+
+  useEffect(() => {
+    const apply = (row: Row) => {
+      if (!getMyBookings().some(b => b.id === row.id)) return
+      const late = row.status === 'booked' ? row.delay_min : 0
+      setDelays(d => ({ ...d, [row.id]: late }))
+      const key = `delay-${row.id}-${late}`
+      if (!row.delay_notice || !late || localStorage.getItem(key)) return
+      localStorage.setItem(key, '1')
+      void notify('Running late', `You're next, but we're about ${late} min behind.`, key)
+    }
+
+    async function check() {
+      const ids = getMyBookings().map(b => b.id)
+      if (!ids.length) return
+      const { data } = await supabase.from('bookings')
+        .select('id, delay_min, delay_notice, status').in('id', ids)
+      data?.forEach(apply)
+    }
+
+    void check()
+    const channel = supabase.channel(`delays-${channelId}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'bookings' },
+        payload => apply(payload.new as Row))
+      .subscribe()
+    window.addEventListener('mybookings', check)
+    window.addEventListener('online', check)
+    return () => {
+      void supabase.removeChannel(channel)
+      window.removeEventListener('mybookings', check)
+      window.removeEventListener('online', check)
+    }
+  }, [channelId])
+
+  return delays
+}
