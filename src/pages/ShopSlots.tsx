@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { makeClinicSlots } from '../lib/clinicSlots'
-import ServiceForm from './ServiceForm'
+
 
 type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null }
 type Taken = { starts_at: string; ends_at: string }
@@ -86,12 +86,7 @@ useEffect(() => {
           {services.map(s => <option key={s.id} value={s.id}>{s.name} ({s.duration_min} min)</option>)}
         </select>
       </label>
-      <ServiceForm businessId={businessId}
-  onAdded={id => void loadServices().then(() => setServiceId(id))} />
-      {service?.min_min && service.max_min && (
-        <p>Takes {service.min_min === service.max_min ? service.min_min : `${service.min_min} to ${service.max_min}`} min.
-          Slot reserved: {service.duration_min} min.</p>
-      )}
+      
       <label>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
       <p>{slots.filter(s => s.state === 'available').length} available,
         {' '}{slots.filter(s => s.state === 'booked').length} booked</p>

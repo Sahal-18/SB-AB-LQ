@@ -9,7 +9,7 @@ import './queue.css'
 import { useCategories } from '../lib/categories'
 
 type Shop = { name: string; type: string }
-type Service = { id: string; name: string; duration_min: number; price: number }
+type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null; price: number }
 const TABS = ['Services', 'Slot book', "Today's bookings", 'Other bookings', 'Profile'] as const
 
 function Services({ businessId, example }: { businessId: string; example: string }) {
@@ -21,7 +21,7 @@ function Services({ businessId, example }: { businessId: string; example: string
     let active = true
     void (async () => {
       const { data, error } = await supabase.from('services')
-        .select('id, name, duration_min, price').eq('business_id', businessId).order('name')
+        .select('id, name, duration_min, min_min, max_min, price').eq('business_id', businessId).order('name')
       if (!active) return
       if (error) return setError(error.message)
       setList(data)
@@ -33,9 +33,15 @@ function Services({ businessId, example }: { businessId: string; example: string
     e.preventDefault()
     const form = e.currentTarget
     const f = new FormData(form)
+    const min = Number(f.get('min'))
+    const max = Number(f.get('max'))
+    if (max < min) return setError('Maximum time cannot be less than minimum time.')
+
     const { error } = await supabase.from('services').insert({
       business_id: businessId, name: String(f.get('name')).trim(),
-      duration_min: Number(f.get('minutes')), price: Number(f.get('price'))
+      min_min: min, max_min: max,
+      duration_min: Math.round((min + max) / 2 / 5) * 5, // mid-range slot length
+      price: Number(f.get('price'))
     })
     setError(error?.message ?? '')
     if (!error) form.reset()
@@ -53,7 +59,8 @@ function Services({ businessId, example }: { businessId: string; example: string
       <h2>Services</h2>
       <form onSubmit={add}>
         <label>Service name<input name="name" placeholder={example} pattern=".*\S.*" required /></label>
-        <label>Duration in minutes<input name="minutes" type="number" min="5" required /></label>
+        <label>Minimum minutes<input name="min" type="number" min="5" required /></label>
+        <label>Maximum minutes<input name="max" type="number" min="5" required /></label>
         <label>Price (₹)<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
       </form>
@@ -61,7 +68,10 @@ function Services({ businessId, example }: { businessId: string; example: string
       <ul>
         {list.map(s => (
           <li key={s.id}>
-            <span>{s.name}, {s.duration_min} min, ₹{s.price}</span>
+            <span>
+              {s.name}, {s.min_min && s.max_min && s.min_min !== s.max_min ? `${s.min_min} to ${s.max_min} min, slot ` : ''}
+              {s.duration_min} min, ₹{s.price}
+            </span>
             <button onClick={() => remove(s.id)} aria-label={`Remove ${s.name}`}>Remove</button>
           </li>
         ))}
