@@ -6,10 +6,14 @@ import Settings from '../pages/Settings'
 import PendingSync from '../booking/PendingSync'
 import TurnAlert from '../booking/TurnAlert'
 import ProfileMenu from './ProfileMenu'
+import { useBookingReminders } from '../booking/useBookingReminders'
+
+
 
 export default function Layout({ children, name }: { children: ReactNode; name?: string }) {
   const view = new URLSearchParams(window.location.search).get('view')
   const [signedIn, setSignedIn] = useState(false)
+  useBookingReminders()
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))

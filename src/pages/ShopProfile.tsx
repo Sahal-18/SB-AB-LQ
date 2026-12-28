@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useState, type FormEvent } from 'react'
+﻿import { useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Shop = {
@@ -15,22 +15,25 @@ export default function ShopProfile({ businessId, onSaved }: { businessId: strin
   const [message, setMessage] = useState('')
   const [saving, setSaving] = useState(false)
 
-  const load = useCallback(async () => {
-    const { data, error } = await supabase.from('businesses')
-      .select('name, address, city, phone, open_time, close_time')
-      .eq('id', businessId).single()
-    if (error) return setMessage(error.message)
-    setShop({
-      name: data.name ?? '',
-      address: data.address ?? '',
-      city: data.city ?? '',
-      phone: data.phone ?? '',
-      open_time: data.open_time ?? '',
-      close_time: data.close_time ?? '',
-    })
+  useEffect(() => {
+    let active = true
+    void (async () => {
+      const { data, error } = await supabase.from('businesses')
+        .select('name, address, city, phone, open_time, close_time')
+        .eq('id', businessId).single()
+      if (!active) return
+      if (error) return setMessage(error.message)
+      setShop({
+        name: data.name ?? '',
+        address: data.address ?? '',
+        city: data.city ?? '',
+        phone: data.phone ?? '',
+        open_time: data.open_time ?? '',
+        close_time: data.close_time ?? '',
+      })
+    })()
+    return () => { active = false }
   }, [businessId])
-
-  useEffect(() => { void load() }, [load])
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()

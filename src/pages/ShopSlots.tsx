@@ -1,24 +1,28 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
+import { makeClinicSlots } from '../lib/clinicSlots'
+import ServiceForm from './ServiceForm'
 
-type Service = { id: string; name: string; duration_min: number }
+type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null }
 type Taken = { starts_at: string; ends_at: string }
+type Slot = { start: number; end: number; state: 'available' | 'booked' | 'over' | 'waiting' }
 
+const label = { available: 'Available', booked: 'Booked', over: 'Time over', waiting: 'Opens later' }
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
 const clock = (t: number) => new Date(t)
   .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 
 export default function ShopSlots({ businessId }: { businessId: string }) {
   const [date, setDate] = useState(today())
-  const [hours, setHours] = useState<{ open_time: string; close_time: string }>()
   const [services, setServices] = useState<Service[]>([])
   const [serviceId, setServiceId] = useState('')
   const [taken, setTaken] = useState<Taken[]>([])
+  const [hours, setHours] = useState<{ open_time: string; close_time: string; type: string }>()
 
   useEffect(() => {
-    void supabase.from('businesses').select('open_time, close_time')
+    void supabase.from('businesses').select('open_time, close_time, type')
       .eq('id', businessId).single().then(({ data }) => { if (data) setHours(data) })
-    void supabase.from('services').select('id, name, duration_min')
+    void supabase.from('services').select('id, name, duration_min, min_min, max_min')
       .eq('business_id', businessId).order('name').then(({ data }) => {
         setServices(data ?? [])
         setServiceId(data?.[0]?.id ?? '')
@@ -32,7 +36,19 @@ export default function ShopSlots({ businessId }: { businessId: string }) {
       .lte('starts_at', `${date}T23:59:59+05:30`)
     setTaken(data ?? [])
   }, [businessId, date])
+const loadServices = useCallback(async () => {
+  const { data } = await supabase.from('services').select('id, name, duration_min, min_min, max_min')
+    .eq('business_id', businessId).order('name')
+  const list: Service[] = data ?? []
+  setServices(list)
+  return list
+}, [businessId])
 
+useEffect(() => {
+  void supabase.from('businesses').select('open_time, close_time, type')
+    .eq('id', businessId).single().then(({ data }) => { if (data) setHours(data) })
+  void loadServices().then(list => setServiceId(list[0]?.id ?? ''))
+}, [businessId, loadServices])
   useEffect(() => {
     void load()
     const channel = supabase.channel(`shop-slots-${businessId}`)
@@ -43,17 +59,23 @@ export default function ShopSlots({ businessId }: { businessId: string }) {
     return () => { void supabase.removeChannel(channel) }
   }, [businessId, load])
 
-  const length = (services.find(s => s.id === serviceId)?.duration_min ?? 0) * 60000
-  const slots: { time: number; state: 'available' | 'booked' | 'over' }[] = []
-  if (hours && length) {
+  const service = services.find(s => s.id === serviceId)
+  const length = (service?.duration_min ?? 0) * 60000
+  let slots: Slot[] = []
+  if (hours && service && length) {
+    const open = Date.parse(`${date}T${hours.open_time}+05:30`)
     const close = Date.parse(`${date}T${hours.close_time}+05:30`)
-    for (let t = Date.parse(`${date}T${hours.open_time}+05:30`); t + length <= close; t += length) {
-      const booked = taken.some(b =>
-        t < Date.parse(b.ends_at) && t + length > Date.parse(b.starts_at))
-      slots.push({ time: t, state: booked ? 'booked' : t < Date.now() ? 'over' : 'available' })
+    if (hours.type === 'clinic') {
+      // one dentist: each slot starts when the previous appointment ends
+      slots = makeClinicSlots(open, close, service.duration_min, taken)
+    } else {
+      for (let t = open; t + length <= close; t += length) {
+        const booked = taken.some(b => t < Date.parse(b.ends_at) && t + length > Date.parse(b.starts_at))
+        slots.push({ start: t, end: t + length, state: booked ? 'booked' : t < Date.now() ? 'over' : 'available' })
+      }
     }
+    
   }
-  const label = { available: 'Available', booked: 'Booked', over: 'Time over' }
 
   return (
     <section className="sb-queue">
@@ -64,13 +86,19 @@ export default function ShopSlots({ businessId }: { businessId: string }) {
           {services.map(s => <option key={s.id} value={s.id}>{s.name} ({s.duration_min} min)</option>)}
         </select>
       </label>
+      <ServiceForm businessId={businessId}
+  onAdded={id => void loadServices().then(() => setServiceId(id))} />
+      {service?.min_min && service.max_min && (
+        <p>Takes {service.min_min === service.max_min ? service.min_min : `${service.min_min} to ${service.max_min}`} min.
+          Slot reserved: {service.duration_min} min.</p>
+      )}
       <label>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
       <p>{slots.filter(s => s.state === 'available').length} available,
         {' '}{slots.filter(s => s.state === 'booked').length} booked</p>
       <div className="sb-grid">
         {slots.map(s => (
-          <span key={s.time} className={`sb-chip ${s.state}`}>
-            <strong>{clock(s.time)}</strong>
+          <span key={s.start} className={`sb-chip ${s.state}`}>
+            <strong>{clock(s.start)} to {clock(s.end)}</strong>
             <small>{label[s.state]}</small>
           </span>
         ))}

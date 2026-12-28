@@ -54,14 +54,14 @@ function Services({ businessId, example }: { businessId: string; example: string
       <form onSubmit={add}>
         <label>Service name<input name="name" placeholder={example} pattern=".*\S.*" required /></label>
         <label>Duration in minutes<input name="minutes" type="number" min="5" required /></label>
-        <label>Price (â‚¹)<input name="price" type="number" min="0" required /></label>
+        <label>Price (₹)<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
       </form>
       {error && <p role="alert">{error}</p>}
       <ul>
         {list.map(s => (
           <li key={s.id}>
-            <span>{s.name}, {s.duration_min} min, â‚¹{s.price}</span>
+            <span>{s.name}, {s.duration_min} min, ₹{s.price}</span>
             <button onClick={() => remove(s.id)} aria-label={`Remove ${s.name}`}>Remove</button>
           </li>
         ))}
@@ -74,6 +74,7 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
   const categories = useCategories()
   const [shop, setShop] = useState<Shop>()
   const [tab, setTab] = useState<(typeof TABS)[number]>('Services')
+  const [refresh, setRefresh] = useState(0)
 
   useEffect(() => {
     let active = true
@@ -83,9 +84,9 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
       if (active && data) setShop(data as Shop)
     })()
     return () => { active = false }
-  }, [businessId])
+  }, [businessId, refresh])
 
-  if (!shop) return <p>Loading shopâ€¦</p>
+  if (!shop) return <p>Loading shop…</p>
   const look = categories.find(c => c.id === shop.type) ?? { name: shop.type, color: '#0f5c46', example: 'Service', worker_label: 'Staff' }
 
   return (
@@ -99,7 +100,7 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
       {tab === 'Slot book' && <ShopSlots businessId={businessId} />}
       {tab === "Today's bookings" && <Staff businessId={businessId} />}
       {tab === 'Other bookings' && <OtherBookings businessId={businessId} />}
-      {tab === 'Profile' && <ShopProfile businessId={businessId} onSaved={() => { void supabase.from('businesses').select('name, type').eq('id', businessId).single().then(({ data }) => { if (data) setShop(data as Shop) }) }} />}
+      {tab === 'Profile' && <ShopProfile businessId={businessId} onSaved={() => setRefresh(r => r + 1)} />}
     </div>
   )
 }

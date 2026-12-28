@@ -26,6 +26,7 @@ export default function Queue({ businessId = DEMO_BUSINESS }: { businessId?: str
     ? `You are token ${mine.token}, about ${wait} min.`
     : `You are token ${mine.token}. You're next.`
   if (mine?.status === 'serving') message = `Token ${mine.token}: it's your turn.`
+  
   if (mine?.status === 'done') message = 'Your visit is complete.'
   if (mine?.status === 'no_show') message = 'Marked as missed. Please speak to the staff.'
   if (mine?.status === 'cancelled') message = 'This booking was cancelled.'
