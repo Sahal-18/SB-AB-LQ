@@ -2,7 +2,7 @@
 import { supabase } from '../lib/supabase';
 import { getMyBookings, markBookingSynced, type MyBooking } from '../lib/myBookings';
 import CancelButton from './CancelButton';
-
+import RescheduleButton from './RescheduleButton';
 interface Row { id: string; token: number; status: string; starts_at: string; ends_at: string }
 
 interface Saved {
@@ -177,7 +177,12 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
         <h1>{open ? 'Live queue' : 'Bookings'}</h1>
         {open && <p>{open.serviceName} at {open.businessName}, {when(open.starts_at)}</p>}
       </header>
-      {open ? <Queue mine={open} /> : (
+           {open ? (
+        <>
+          <Queue mine={open} />
+          <RescheduleButton bookingId={open.id} businessId={open.business_id} onMoved={() => setOpen(null)} />
+        </>
+      ) :  (
         <>
           <p role="status">{message}</p>
           {groups.map((g) => g.items.length > 0 && (
