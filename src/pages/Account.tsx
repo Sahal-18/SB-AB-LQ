@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+ï»¿import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/signOut'
@@ -12,6 +12,8 @@ import WashAlerts from './WashAlerts'
 
 import { useCategories } from '../lib/categories'
 import Layout from '../components/Layout'
+
+
 type Me = { role: 'user' | 'shop' | 'admin'; name: string; shopId?: string; userId: string }
 const STRONG = '(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^A-Za-z0-9]).{8,}'
 const RULE = 'At least 8 characters with a capital, a small letter, a number and a symbol.'
@@ -132,7 +134,7 @@ export default function Account() {
     setMessage('Password changed. Sign in with the new one.')
   }
 
-  if (session === undefined) return <main>Loading…</main>
+  if (session === undefined) return <main>Loadingï¿½</main>
 
   if (recovering && session) return (
     <main className="sb sb-auth">
@@ -150,22 +152,32 @@ export default function Account() {
   if (session) {
     if (!me || me.userId !== session.user.id) return (
       <main className="sb-queue">
-        <p>{message || 'Loading…'}</p>
+        <p>{message || 'Loadingâ€¦'}</p>
         <button onClick={signOut}>Sign out</button>
       </main>
     )
-    if (me.role === 'admin') return <AdminLayout name={me.name} />
-    if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
-    return (
-      <Layout name={me.name}>
-        <WashAlerts />
-        <BookingFlow />
-      </Layout>
-    )
+   if (session) {
+  if (!me || me.userId !== session.user.id) return (
+    <main className="sb-queue">
+      <p>{message || 'Loadingâ€¦'}</p>
+      <button onClick={signOut}>Sign out</button>
+    </main>
+  )
+  if (me.role === 'admin') return <AdminLayout name={me.name} />
+  if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
+  return (
+    <Layout name={me.name}>
+      <WashAlerts />
+      <BookingFlow />
+    </Layout>
+  )
+}
+  
   }
 
   const title = { login: 'Sign in', register: 'Register', forgot: 'Reset password' }[mode]
-  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode]
+  {/* const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode] */}
+
   return (
     <div className="sb-home">
       <header className="sb-bar"><strong>SlotBook</strong></header>
