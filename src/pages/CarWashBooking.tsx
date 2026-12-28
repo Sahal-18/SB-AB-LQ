@@ -29,23 +29,24 @@ export default function CarWashBooking({ businessId, serviceId, onBack }: Props)
 
   const taken = (id: string, t: number) => washes.some(w => w.staff_id === id &&
     overlaps(t, t + length, Date.parse(w.starts_at), Date.parse(w.ends_at)))
-  const fits = (t: number) => t >= open && t + length <= close &&
+  const fits = (t: number) => t + length <= close &&
     !overlaps(t, t + length, breakStart, breakEnd) && washers.some(w => !taken(w.id, t))
 
-  // back-to-back slots; after a booking, the next starts when it ends
+  // times when a washer finishes a car
+  const ends = washes.map(w => round(Date.parse(w.ends_at))).sort((a, b) => a - b)
+
   const slots: { from: number; free: boolean }[] = []
   let t = open
   while (washers.length && t + length <= close) {
-    if (fits(t)) {
-      slots.push({ from: t, free: true })
-      t += length
+    if (overlaps(t, t + length, breakStart, breakEnd)) {
+      t = breakEnd
       continue
     }
-    const next = [breakEnd, ...washes.map(w => Date.parse(w.ends_at))]
-      .map(round).filter(c => c > t).sort((a, b) => a - b).find(fits)
-    if (washers.some(w => taken(w.id, t))) slots.push({ from: t, free: false })
-    if (next === undefined) break
-    t = next
+    const free = fits(t)
+    slots.push({ from: t, free })
+    // if full, a washer may become free before the next slot
+    const sooner = free ? undefined : ends.find(e => e > t && e < t + length && fits(e))
+    t = sooner ?? t + length
   }
   const upcoming = slots.filter(s => s.from > Date.now())
   const chosen = upcoming.some(s => s.from === start && s.free)
@@ -53,12 +54,11 @@ export default function CarWashBooking({ businessId, serviceId, onBack }: Props)
   async function book(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
-    const f = new FormData(form)
     setBusy(true)
     setMessage('')
     const { data, error } = await supabase.from('bookings').insert({
       business_id: businessId, service_id: serviceId,
-      customer_name: String(f.get('name')).trim(),
+      customer_name: String(new FormData(form).get('name')).trim(),
       starts_at: new Date(start).toISOString(), ends_at: new Date(start + length).toISOString()
     }).select('token').single()
     if (error) {
