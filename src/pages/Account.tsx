@@ -1,4 +1,4 @@
-ï»¿import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { signOut } from '../lib/signOut'
@@ -132,7 +132,7 @@ export default function Account() {
     setMessage('Password changed. Sign in with the new one.')
   }
 
-  if (session === undefined) return <main>Loadingâ€¦</main>
+  if (session === undefined) return <main>Loading…</main>
 
   if (recovering && session) return (
     <main className="sb sb-auth">
@@ -150,26 +150,22 @@ export default function Account() {
   if (session) {
     if (!me || me.userId !== session.user.id) return (
       <main className="sb-queue">
-        <p>{message || 'Loadingâ€¦'}</p>
+        <p>{message || 'Loading…'}</p>
         <button onClick={signOut}>Sign out</button>
       </main>
     )
     if (me.role === 'admin') return <AdminLayout name={me.name} />
     if (me.role === 'shop') return <ShopDashboard businessId={me.shopId!} />
     return (
-        <WashAlerts />
-      return (
       <Layout name={me.name}>
+        <WashAlerts />
         <BookingFlow />
       </Layout>
     )
-  )
-  
   }
 
   const title = { login: 'Sign in', register: 'Register', forgot: 'Reset password' }[mode]
-  {/* const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode] */}
-
+  const action = { login: 'Sign in', register: 'Register', forgot: 'Send reset link' }[mode]
   return (
     <div className="sb-home">
       <header className="sb-bar"><strong>SlotBook</strong></header>

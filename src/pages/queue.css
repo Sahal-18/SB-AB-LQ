@@ -141,3 +141,18 @@ body #root { width: 100%; max-width: 100%; margin: 0; border: 0; }
   background: #fff; color: #14302e; border: 1px solid #8aa8a5; opacity: 1; }
 .sb-queue .sb-grid button.sb-plain[aria-pressed="true"] { border: 3px solid #14302e; }
 .sb-queue .sb-grid button.sb-plain:disabled { background: #f0f0f0; color: #767676; cursor: not-allowed; }
+
+.cw { width: min(100% - 1.5rem, 68rem); margin: 1rem auto; text-align: left; }
+.cw button { font: inherit; font-weight: 600; min-height: 3.5rem; padding: .6rem;
+  background: #fff; color: #14302e; border: 1px solid #dde7e5; border-radius: .75rem; cursor: pointer; }
+.cw button[aria-pressed="true"], .cw button.cw-confirm { background: #0f5c48; border-color: #0f5c48; color: #fff; }
+.cw button:disabled { background: #f8faf9; color: #8a9593; cursor: not-allowed; }
+.cw button.cw-back { min-height: 2.75rem; }
+.cw-hero { margin: 1rem 0; padding: 2rem; border-radius: 1.25rem; color: #fff;
+  background: linear-gradient(120deg, #0f5c48, #17765a); }
+.cw-hero h1 { color: #fff; margin: 0 0 .5rem; }
+.cw-row { display: grid; gap: .8rem; margin-bottom: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(8rem, 100%), 1fr)); }
+.cw form { display: grid; gap: .8rem; max-width: 24rem; }
+.cw label { display: grid; gap: .3rem; }
+.cw input { font: inherit; padding: .7rem; border: 1px solid #8aa8a5; border-radius: .5rem; }
