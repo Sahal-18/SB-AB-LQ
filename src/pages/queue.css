@@ -156,3 +156,16 @@ body #root { width: 100%; max-width: 100%; margin: 0; border: 0; }
 .cw form { display: grid; gap: .8rem; max-width: 24rem; }
 .cw label { display: grid; gap: .3rem; }
 .cw input { font: inherit; padding: .7rem; border: 1px solid #8aa8a5; border-radius: .5rem; }
+
+.sb-queue button.tb-next { width: 100%; font-size: 1.1rem; padding: 1rem; margin-bottom: 1rem; }
+.tb-card { border: 1px solid #d5e3e1; border-radius: .75rem; padding: 1rem; margin-bottom: .75rem; text-align: left; }
+.tb-card.serving { border: 2px solid var(--accent, #0b6e69); }
+.tb-card.done { opacity: .6; }
+.tb-top { display: grid; grid-template-columns: 2.5rem 1fr auto; gap: .75rem; align-items: start; }
+.tb-token { display: grid; place-items: center; height: 2.5rem; border-radius: 50%;
+  background: #eef3f2; font-weight: 700; }
+.tb-info { display: grid; gap: .15rem; min-width: 0; overflow-wrap: anywhere; }
+.tb-status { font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.tb-actions { display: grid; gap: .5rem; margin-top: .75rem;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr)); }
+.sb-queue .tb-actions button { width: 100%; margin: 0; }

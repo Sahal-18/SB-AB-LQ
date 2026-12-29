@@ -9,6 +9,8 @@ import './queue.css'
 import CarWashShop from './CarWashShop'
 import CarWashSlots from './CarWashSlots'
 import { useCategories } from '../lib/categories'
+import SalonSlots from './SalonSlots'
+
 
 type Shop = { name: string; type: string }
 type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null; price: number }
@@ -109,10 +111,11 @@ export default function ShopDashboard({ businessId }: { businessId: string }) {
         <button onClick={signOut}>Sign out</button>
       </nav>
       {tab === 'Services' && <Services businessId={businessId} example={look.example} />}
-      {tab === 'Slot book' && (shop.type === 'carwash'
-           ? <CarWashSlots businessId={businessId} /> : <ShopSlots businessId={businessId} />)}
-      {tab === "Today's bookings" && (shop.type === 'carwash'
-        ? <CarWashShop businessId={businessId} /> : <Staff businessId={businessId} />)}
+      {tab === 'Slot book' && (shop.type === 'carwash' ? <CarWashSlots businessId={businessId} />
+  : shop.type === 'salon' ? <SalonSlots businessId={businessId} />
+  : <ShopSlots businessId={businessId} />)}
+{tab === "Today's bookings" && (shop.type === 'clinic'
+  ? <Staff businessId={businessId} /> : <CarWashShop businessId={businessId} />)}
       {tab === 'Other bookings' && <OtherBookings businessId={businessId} />}
       {tab === 'Profile' && <ShopProfile businessId={businessId} onSaved={() => setRefresh(r => r + 1)} />}
     </div>

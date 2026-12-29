@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { day, clock } from '../lib/carWash'
+import { day, clock } from '../lib/carwash'
 import './queue.css'
 
 type Alert = { id: string; starts_at: string; shop_message: string
