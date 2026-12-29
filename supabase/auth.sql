@@ -72,7 +72,7 @@ begin
   update bookings set status = 'done' where id = cur;
   update bookings set status = 'serving' where id =
     (select id from bookings where business_id = p_business and status = 'booked'
-       and (starts_at at time zone 'Asia/Kolkata')::date = d order by token limit 1);
+       and (starts_at at time zone 'Asia/Kolkata')::date = d order by starts_at limit 1);
 end $$;
 
 commit;

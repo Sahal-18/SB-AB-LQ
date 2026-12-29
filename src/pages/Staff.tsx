@@ -46,13 +46,13 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
 
   function noShow(r: Row) {
     if (Date.now() < after(r.starts_at, r.delay_min)) return
-    if (!window.confirm(`Mark token ${r.token}, ${r.customer_name}, as no-show? This cannot be undone.`)) return
+    if (!window.confirm(`Mark ${r.customer_name}'s ${clock(r.starts_at)} slot as no-show? This cannot be undone.`)) return
     void act(supabase.from('bookings').update({ status: 'no_show' }).eq('id', r.id))
   }
 
   return (
     <main className="sb-queue">
-      <h1>Today's bookings</h1>
+      <h1>Today's time schedule</h1>
       <p>{live ? 'Updating live' : 'Not live'}</p>
       <button className="big" disabled={busy || (!serving && !waiting.length)}
         onClick={() => act(supabase.rpc('call_next', {
@@ -62,7 +62,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
       </button>
       {serving && (
         <div>
-          <label>Token {serving.token} needs more time
+          <label>The {clock(serving.starts_at)} slot needs more time
             <select value={extra} onChange={e => setExtra(Number(e.target.value))}>
               {[5, 10, 15, 20, 30, 45, 60].map(m => <option key={m} value={m}>{m} min</option>)}
             </select>
@@ -80,9 +80,8 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
           const early = now < after(r.starts_at, r.delay_min)
           return (
             <li key={r.id}>
-              <strong>{r.token}</strong>
+              <strong>{clock(r.starts_at)} – {clock(r.ends_at)}</strong>
               <span>
-                <strong>{clock(r.starts_at)} to {clock(r.ends_at)}</strong><br />
                 {serviceName(r)}<br />
                 {r.customer_name}, {r.status.replace('_', ' ')}
                 {r.status === 'booked' && !!r.delay_min && (
@@ -94,7 +93,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
               </span>
               {(r.status === 'booked' || r.status === 'serving') &&
                 <button disabled={busy || early} onClick={() => noShow(r)}
-                  aria-label={`Mark token ${r.token} as no-show`}>
+                  aria-label={`Mark ${r.customer_name}'s ${clock(r.starts_at)} slot as no-show`}>
                   {early ? `No-show after ${clock(after(r.starts_at, r.delay_min))}` : 'No-show'}
                 </button>}
             </li>

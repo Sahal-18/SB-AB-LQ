@@ -9,7 +9,6 @@ export interface Booking {
   customer_name: string
   starts_at: string
   ends_at: string
-  token: number
   status: 'booked' | 'serving' | 'done' | 'no_show' | 'cancelled'
   updated_at: string
 }
@@ -34,7 +33,7 @@ export function useQueue(businessId: string) {
       .eq('business_id', businessId)
       .gte('starts_at', `${today()}T00:00:00+05:30`)
       .lte('starts_at', `${today()}T23:59:59+05:30`)
-      .order('token')
+      .order('starts_at')
     if (error) return setError('Could not refresh. Showing the last saved queue.')
     const next = data as Booking[]
     fresh.current = true

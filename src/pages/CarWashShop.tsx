@@ -23,9 +23,8 @@ export default function CarWashShop({ businessId }: { businessId: string }) {
       <ul>
         {washes.map(w => (
           <li key={w.id}>
-            <strong>{w.token}</strong>
+            <strong>{clock(w.starts_at)} – {clock(w.ends_at)}</strong>
             <span>
-              <strong>{clock(w.starts_at)} to {clock(w.ends_at)}</strong><br />
               {serviceName((w as typeof w & { service_id: string }).service_id)}<br />
               {w.customer_name}, {washers.find(x => x.id === w.staff_id)?.name}, {w.status}
             </span>

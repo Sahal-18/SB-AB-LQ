@@ -4,7 +4,6 @@ export interface MyBooking {
   businessName: string;
   serviceName: string;
   starts_at: string;
-  token: number;
   customerName?: string;
   status?: string;
   queued?: boolean;
@@ -31,9 +30,9 @@ export function rememberBooking(booking: MyBooking) {
   }
 }
 
-export function markBookingSynced(id: string, token: number, status: string) {
+export function markBookingSynced(id: string, status: string) {
   try {
-    const all = getMyBookings().map((b) => (b.id === id ? { ...b, token, status, queued: false } : b));
+    const all = getMyBookings().map((b) => (b.id === id ? { ...b, status, queued: false } : b));
     localStorage.setItem(KEY, JSON.stringify(all));
   } catch {
     // ignore

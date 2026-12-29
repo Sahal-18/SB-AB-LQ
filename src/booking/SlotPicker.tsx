@@ -5,12 +5,16 @@ import { saveBooking } from '../lib/saveBooking';
 import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
 import { enableReminders } from '../lib/push';
+import ProgressBar from '../components/ProgressBar';
+import { lunchBreak } from '../lib/breakTime';
+
 interface Props { business: Business; service: Service; onBack: () => void }
 type Slot = ReturnType<typeof makeSlots>[number];
 
 const dayName = (d: Date) => d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
 const timeName = (d: Date) => d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 const validName = /^[\p{L}\p{M}][\p{L}\p{M} .'-]{1,59}$/u;
+const STEPS = ['Choose a day', 'Pick a time', 'Enter your name', 'Confirmed'];
 
 export default function SlotPicker({ business, service, onBack }: Props) {
   const [days] = useState(() => nextDays());
@@ -21,6 +25,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
   const [message, setMessage] = useState('');
   const [notice, setNotice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [saveProgress, setSaveProgress] = useState(0);
   const [done, setDone] = useState<{ id: string; slot: Slot; queued: boolean } | null>(null);
   const nameOk = validName.test(name.trim());
 
@@ -47,10 +52,17 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     return () => { live = false; };
   }, [business.id, day]);
 
+  useEffect(() => {
+    if (!saving) return;
+    const timer = setInterval(() => setSaveProgress((p) => Math.min(90, p + 15)), 250);
+    return () => clearInterval(timer);
+  }, [saving]);
+
   async function book() {
     if (!slot || !nameOk) return;
     void enableReminders();
     setSaving(true);
+    setSaveProgress(15);
     setMessage('');
     const id = crypto.randomUUID();
     try {
@@ -67,15 +79,24 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     }
   }
 
+  const step = done ? 4 : slot ? (nameOk ? 3 : 2) : 1;
+  const progress = done ? 100 : saving ? saveProgress : step * 25;
+  const progressLabel = done
+    ? 'Booking confirmed'
+    : saving
+      ? 'Saving your booking…'
+      : `Step ${step} of 4: ${STEPS[step - 1]}`;
+
   if (done) {
     return (
       <main className="sb">
         <header className="sb-header" role="status">
           <h1>{done.queued ? 'Booking saved on this device' : 'Booking saved'}</h1>
           <p>{done.queued
-            ? 'You are offline. This booking is queued and will sync automatically when you are back online. A token will appear after sync.'
-            : 'Your token appears in My bookings after it syncs.'}</p>
+            ? 'You are offline. This booking is queued and will sync automatically when you are back online. Find it in My bookings.'
+            : 'Your booking is confirmed. Find it any time in My bookings.'}</p>
         </header>
+        <ProgressBar value={progress} label={progressLabel} className="sb-progress" />
         <p><strong>{service.name}</strong> at {business.name}<br />
           {dayName(done.slot.start)}, {timeName(done.slot.start)}</p>
         <div className="sb-grid">
@@ -87,7 +108,12 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     );
   }
 
-  const slots = booked ? makeSlots(day, business.open_time, business.close_time, service.duration_min, booked) : [];
+  const lunch = lunchBreak(day.toLocaleDateString('en-CA'));
+  const slots = booked
+    ? makeSlots(day, business.open_time, business.close_time, service.duration_min, [...booked, lunch])
+    : [];
+  const isLunch = (s: Slot) =>
+    s.start.getTime() < Date.parse(lunch.ends_at) && s.end.getTime() > Date.parse(lunch.starts_at);
 
   return (
     <main className="sb">
@@ -96,6 +122,7 @@ export default function SlotPicker({ business, service, onBack }: Props) {
         <h1>{service.name}</h1>
         <p>{business.name}</p>
       </header>
+      <ProgressBar value={progress} label={progressLabel} className="sb-progress" />
       <div className="sb-grid" role="group" aria-label="Day">
         {days.map((d) => (
           <button key={d.getTime()} type="button" aria-pressed={d === day}
@@ -108,7 +135,9 @@ export default function SlotPicker({ business, service, onBack }: Props) {
         {slots.map((s) => (
           <button key={s.start.getTime()} type="button" disabled={s.taken}
             aria-pressed={slot?.start.getTime() === s.start.getTime()}
-            onClick={() => setSlot(s)}>{timeName(s.start)}{s.taken && ' (booked)'}</button>
+            onClick={() => setSlot(s)}>
+            {timeName(s.start)}{isLunch(s) ? ' (lunch)' : s.taken ? ' (booked)' : ''}
+          </button>
         ))}
       </div>
       {booked && !slots.length && <p>No slots left on this day.</p>}
