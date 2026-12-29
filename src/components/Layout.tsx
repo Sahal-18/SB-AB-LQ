@@ -15,14 +15,13 @@ import { useDelayNotice } from '../lib/useDelayNotice'
 export default function Layout({ children, name }: { children: ReactNode; name?: string }) {
   const view = new URLSearchParams(window.location.search).get('view')
   const [signedIn, setSignedIn] = useState(false)
-  useBookingReminders()
   const delays = useDelayNotice()
   const late = Math.max(0, ...Object.values(delays))
-
-  useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
-    return () => data.subscription.unsubscribe()
-  }, [])
+  useBookingReminders(delays)
+    useEffect(() => {
+      const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
+      return () => data.subscription.unsubscribe()
+    }, [])
 
   return (
     <div className="sb-app">
