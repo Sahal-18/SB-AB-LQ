@@ -6,7 +6,7 @@ interface Props { onPick: (t: string) => void; onMine: () => void }
 const steps = [
   ['Choose a service', 'Pick a salon, car wash or clinic near you.'],
   ['Book your time', 'Select a free slot in the next 7 days.'],
-  ['Arrive just in time', 'Follow the live queue with your token number.'],
+  ['Arrive just in time', 'Come at your booked time slot.'],
 ];
 
 export default function CategoryHome({ onPick, onMine }: Props) {
@@ -19,7 +19,7 @@ export default function CategoryHome({ onPick, onMine }: Props) {
       </header>
       <div className="sb-hero">
         <h1>Skip the wait. Book your slot.</h1>
-        <p>Reserve a time online and watch your place in the queue.</p>
+        <p>Reserve a time online and arrive at your scheduled slot.</p>
       </div>
       <main className="sb sb-wide">
         <h2>What would you like to book?</h2>

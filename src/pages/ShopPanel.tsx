@@ -4,16 +4,19 @@ import Staff from './Staff'
 import Services from './Services'
 import Bookings from './Bookings'
 import BookSlot from './BookSlot'
+import ShopSlots from './ShopSlots'
 import './queue.css'
 
 type Props = { businessId: string; name: string; type: ShopType }
-type Tab = 'queue' | 'bookings' | 'services' | 'walkin'
+type Tab = 'queue' | 'schedule' | 'bookings' | 'services' | 'walkin'
 
 export default function ShopPanel({ businessId, name, type }: Props) {
-  const [tab, setTab] = useState<Tab>('queue')
+  // Clinics run on a time schedule instead of token numbers.
+  const [tab, setTab] = useState<Tab>(type === 'clinic' ? 'schedule' : 'queue')
   const look = SHOP_TYPES[type]
   const tabs: [Tab, string][] = [
-    ['queue', 'Live queue'], ['bookings', look.bookingsTab],
+    type === 'clinic' ? ['schedule', 'Time schedule'] : ['queue', 'Live queue'],
+    ['bookings', look.bookingsTab],
     ['services', 'Services'], ['walkin', 'Walk-in']
   ]
 
@@ -29,6 +32,7 @@ export default function ShopPanel({ businessId, name, type }: Props) {
         ))}
       </nav>
       {tab === 'queue' && <Staff businessId={businessId} />}
+      {tab === 'schedule' && <ShopSlots businessId={businessId} />}
       {tab === 'bookings' && <Bookings businessId={businessId} title={look.bookingsTab} />}
       {tab === 'services' && <Services businessId={businessId} presets={look.presets} />}
       {tab === 'walkin' && <BookSlot businessId={businessId} />}

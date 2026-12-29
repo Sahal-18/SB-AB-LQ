@@ -22,6 +22,7 @@ body { margin: 0; background: #f6f8f7; color: var(--ink); }
 .sb .sb-icon { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: .9rem; background: var(--green-soft); color: var(--green); }
 
 .sb .sb-back { margin-bottom: .75rem; color: var(--green); }
+.sb-progress { margin: 0 0 1.25rem; }
 .sb-tools { display: flex; gap: .6rem; align-items: end; margin-bottom: 1rem; }
 .sb-tools label { display: grid; gap: .3rem; flex: 1; min-width: 0; font-size: .85rem; color: var(--muted); }
 .sb-tools input { width: 100%; }

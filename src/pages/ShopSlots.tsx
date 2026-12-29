@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { makeClinicSlots } from '../lib/clinicSlots'
+import ProgressBar from '../components/ProgressBar'
 
 
 type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null }
@@ -88,8 +89,11 @@ useEffect(() => {
       </label>
       
       <label>Date<input type="date" value={date} onChange={e => setDate(e.target.value)} /></label>
-      <p>{slots.filter(s => s.state === 'available').length} available,
-        {' '}{slots.filter(s => s.state === 'booked').length} booked</p>
+      <ProgressBar
+        value={slots.length ? (slots.filter(s => s.state === 'booked').length / slots.length) * 100 : 0}
+        label={`${slots.filter(s => s.state === 'available').length} available, ${slots.filter(s => s.state === 'booked').length} booked`}
+        className="sb-queue-progress"
+      />
       <div className="sb-grid">
         {slots.map(s => (
           <span key={s.start} className={`sb-chip ${s.state}`}>

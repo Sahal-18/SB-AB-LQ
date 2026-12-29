@@ -1,6 +1,6 @@
 :root { color-scheme: light dark; --accent: #0b6e69; font-family: system-ui, sans-serif; }
 main { max-width: 36rem; margin: auto; padding: 1rem; }
-.token { font-size: 9rem; font-weight: 800; margin: 0; color: var(--accent); }
+.slot-time { font-size: clamp(1.5rem, 6vw, 2.25rem); font-weight: 800; margin: 0; color: var(--accent); }
 .mine { font-size: 1.5rem; }
 button, input { font: inherit; padding: .7rem 1rem; }
 button { background: var(--accent); color: #fff; border: 0; border-radius: .4rem; }

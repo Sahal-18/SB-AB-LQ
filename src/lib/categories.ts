@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 export interface Category {
   id: string
   name: string
-  booking_type: 'time' | 'token'
+  booking_type: 'time'
   worker_label: string
   color: string
   active: boolean
@@ -19,11 +19,11 @@ type Row = Omit<Category, 'plural' | 'hint' | 'example'>
 const extras: Record<string, Partial<Category>> = {
   salon: { plural: 'Salons', hint: 'Haircuts and facials', example: 'Facial' },
   carwash: { plural: 'Car washes', hint: 'Washing and detailing', example: 'Full wash' },
-  clinic: { plural: 'Clinics', hint: 'Consultations and check-ups', example: 'Consultation' },
+  clinic: { plural: 'Clinics', hint: 'Time-slot consultations and check-ups', example: 'Consultation' },
 }
 
 const full = (row: Row): Category =>
-  ({ plural: row.name, hint: '', example: 'Service', ...extras[row.id], ...row })
+  ({ plural: row.name, hint: '', example: 'Service', ...extras[row.id], ...row, booking_type: 'time' })
 
 // last loaded list, so it also shows offline
 function saved(): Category[] {

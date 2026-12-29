@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Service = { id: string; name: string; duration_min: number }
-type Row = { id: string; token: number; customer_name: string; starts_at: string
+type Row = { id: string; customer_name: string; starts_at: string
   ends_at: string; status: string; services: { name: string } | null }
 type Hours = { open_time: string; close_time: string }
 type State = 'available' | 'booked' | 'over'
@@ -27,7 +27,7 @@ export default function ShopBookings({ businessId }: { businessId: string }) {
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('bookings')
-      .select('id, token, customer_name, starts_at, ends_at, status, services(name)')
+      .select('id, customer_name, starts_at, ends_at, status, services(name)')
       .eq('business_id', businessId).neq('status', 'cancelled')
       .gte('starts_at', `${date}T00:00:00+05:30`)
       .lte('starts_at', `${date}T23:59:59+05:30`)
@@ -90,8 +90,8 @@ export default function ShopBookings({ businessId }: { businessId: string }) {
       <ul>
         {rows.map(r => (
           <li key={r.id}>
-            <strong>{r.token}</strong>
-            <span>{clock(Date.parse(r.starts_at))}, {r.services?.name}, {r.customer_name}</span>
+            <strong>{clock(Date.parse(r.starts_at))} – {clock(Date.parse(r.ends_at))}</strong>
+            <span>{r.services?.name}, {r.customer_name}, {r.status.replace('_', ' ')}</span>
           </li>
         ))}
       </ul>

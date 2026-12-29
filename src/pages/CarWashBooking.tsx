@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useCarWash, day, at, clock } from '../lib/carwash'
+import ProgressBar from '../components/ProgressBar'
 import './queue.css'
 
 const overlaps = (a: number, b: number, c: number, d: number) => a < d && b > c
@@ -15,6 +16,7 @@ export default function CarWashBooking({ businessId, serviceId, onBack, salon }:
   const [start, setStart] = useState(0)
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
   const [skilled, setSkilled] = useState<string[]>([])
   const { hours, washers, services, washes, error, load } = useCarWash(businessId, date)
 
@@ -64,22 +66,33 @@ export default function CarWashBooking({ businessId, serviceId, onBack, salon }:
     const form = e.currentTarget
     setBusy(true)
     setMessage('')
-    const { data, error } = await supabase.from('bookings').insert({
+    setDone(false)
+    const { error } = await supabase.from('bookings').insert({
       business_id: businessId, service_id: serviceId,
       customer_name: String(new FormData(form).get('name')).trim(),
       starts_at: new Date(start).toISOString(), ends_at: new Date(start + length).toISOString()
-    }).select('token').single()
+    })
     if (error) {
       setMessage(['23P01', '23505'].includes(error.code)
         ? 'That time was just taken. Pick another.' : error.message)
     } else {
-      setMessage(`Booked for ${label(date)}, ${clock(start)}. Your token is ${data.token}.`)
+      setDone(true)
+      setMessage(`Booked for ${label(date)}, ${clock(start)}.`)
       form.reset()
     }
     setStart(0)
-    await load()
     setBusy(false)
+    await load()
   }
+
+  const progress = done ? 100 : busy ? 90 : start ? 65 : 30
+  const stage = done
+    ? 'Booking confirmed'
+    : busy
+      ? 'Saving your booking…'
+      : start
+        ? 'Time selected, enter your name'
+        : 'Choose a time slot'
 
   return (
     <main className="cw">
@@ -88,11 +101,12 @@ export default function CarWashBooking({ businessId, serviceId, onBack, salon }:
         <h1>{service.name}</h1>
         <p>{hours.name}</p>
       </header>
+      <ProgressBar value={progress} label={stage} className="cw-progress" />
 
       <div className="cw-row">
         {Array.from({ length: 7 }, (_, i) => day(i)).map(d => (
           <button type="button" key={d} aria-pressed={date === d}
-            onClick={() => { setDate(d); setStart(0); setMessage('') }}>
+            onClick={() => { setDate(d); setStart(0); setMessage(''); setDone(false) }}>
             {label(d)}
           </button>
         ))}
@@ -102,7 +116,7 @@ export default function CarWashBooking({ businessId, serviceId, onBack, salon }:
       <div className="cw-row">
         {upcoming.map(s => (
           <button type="button" key={s.from} disabled={!s.free} aria-pressed={start === s.from}
-            onClick={() => { setStart(s.from); setMessage('') }}>
+            onClick={() => { setStart(s.from); setMessage(''); setDone(false) }}>
             {clock(s.from)}{!s.free && <><br />(booked)</>}
           </button>
         ))}

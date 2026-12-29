@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
+import ProgressBar from '../components/ProgressBar'
 import './queue.css'
 
 type Service = { id: string; name: string; duration_min: number; price: number }
@@ -10,6 +11,8 @@ const day = (i: number) => new Date(Date.now() + i * 86400000)
 const clock = (t: number) => new Date(t)
   .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 const stamp = (t: number) => new Date(t).toISOString().replace(/[-:]|\.\d{3}/g, '')
+const label = (d: string) => new Date(`${d}T12:00:00+05:30`)
+  .toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
 export default function BookSlot({ businessId }: { businessId: string }) {
   const [hours, setHours] = useState<{ name: string; open_time: string; close_time: string }>()
@@ -21,6 +24,8 @@ export default function BookSlot({ businessId }: { businessId: string }) {
   const [message, setMessage] = useState('')
   const [link, setLink] = useState('')
   const [ics, setIcs] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
 
   useEffect(() => {
     void supabase.from('businesses').select('name, open_time, close_time')
@@ -64,15 +69,19 @@ export default function BookSlot({ businessId }: { businessId: string }) {
   async function book(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const form = e.currentTarget
+    setBusy(true)
+    setMessage('')
+    setDone(false)
     const { data, error } = await supabase.from('bookings').insert({
       business_id: businessId, service_id: serviceId,
       customer_name: String(new FormData(form).get('name')),
       starts_at: new Date(start).toISOString(), ends_at: new Date(start + length).toISOString()
-    }).select('id, token').single()
+    }).select('id').single()
     if (error) {
       setMessage(error.code === '23P01' ? 'That time was just booked. Pick another.' : error.message)
     } else {
-      setMessage(`Booked. Your token is ${data.token}.`)
+      setDone(true)
+      setMessage(`Booked for ${label(date)}, ${clock(start)}.`)
       setLink(`/?b=${businessId}&booking=${data.id}`)
       setIcs(['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//SlotBook//EN', 'BEGIN:VEVENT',
         `UID:${data.id}`, `DTSTAMP:${stamp(Date.now())}`, `DTSTART:${stamp(start)}`,
@@ -81,12 +90,23 @@ export default function BookSlot({ businessId }: { businessId: string }) {
       form.reset()
     }
     setStart(0)
+    setBusy(false)
     await load()
   }
+
+  const progress = done ? 100 : busy ? 90 : start ? 65 : 30
+  const stage = done
+    ? 'Booking confirmed'
+    : busy
+      ? 'Saving your booking…'
+      : start
+        ? 'Time selected, enter your name'
+        : 'Choose a time slot'
 
   return (
     <section className="sb-queue">
       <h2>Slots at {hours?.name}</h2>
+      <ProgressBar value={progress} label={stage} className="sb-queue-progress" />
       {!services.length && <p>No services yet. The shop needs to add one.</p>}
       <form onSubmit={book}>
         <label>Service
@@ -108,11 +128,11 @@ export default function BookSlot({ businessId }: { businessId: string }) {
           ))}
         </div>
         <label>Customer name<input name="name" required /></label>
-        <button disabled={!start}>Confirm booking</button>
+        <button disabled={!start || busy}>{busy ? 'Saving…' : 'Confirm booking'}</button>
       </form>
       {message && <p role="status">{message}</p>}
       {link && <p>
-        <a href={link}>Watch live queue</a>{' | '}
+        <a href={link}>View booking status</a>{' | '}
         <a href={`data:text/calendar,${encodeURIComponent(ics)}`} download="slotbook.ics">Add to calendar</a>
       </p>}
     </section>
