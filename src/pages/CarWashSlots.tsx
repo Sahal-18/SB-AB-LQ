@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
-import { useCarWash, day, at, clock } from '../lib/carWash'
+import { useCarWash, day, at, clock } from '../lib/carwash'
 import './queue.css'
 
 type State = 'available' | 'booked' | 'over' | 'break'

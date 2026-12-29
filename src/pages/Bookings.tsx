@@ -2,11 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../lib/supabase'
 
 type Row = {
-  id: string; token: number; customer_name: string; starts_at: string
+  id: string; customer_name: string; starts_at: string; ends_at: string
   status: string; services: { name: string; price: number } | null
 }
 
 const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+const clock = (t: string) => new Date(t)
+  .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 
 export default function Bookings({ businessId, title }: { businessId: string; title: string }) {
   const [date, setDate] = useState(today())
@@ -15,7 +17,7 @@ export default function Bookings({ businessId, title }: { businessId: string; ti
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('bookings')
-      .select('id, token, customer_name, starts_at, status, services(name, price)')
+      .select('id, customer_name, starts_at, ends_at, status, services(name, price)')
       .eq('business_id', businessId)
       .gte('starts_at', `${date}T00:00:00+05:30`)
       .lte('starts_at', `${date}T23:59:59+05:30`)
@@ -53,14 +55,13 @@ export default function Bookings({ businessId, title }: { businessId: string; ti
       <ul>
         {rows.map(r => (
           <li key={r.id}>
-            <strong>{r.token}</strong>
+            <strong>{clock(r.starts_at)} – {clock(r.ends_at)}</strong>
             <span>
               {r.customer_name}<br />
-              {new Date(r.starts_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })},
-              {' '}{r.services?.name}, {r.status.replace('_', ' ')}
+              {r.services?.name}, {r.status.replace('_', ' ')}
             </span>
             {r.status === 'booked' &&
-              <button onClick={() => cancel(r.id)} aria-label={`Cancel token ${r.token}`}>Cancel</button>}
+              <button onClick={() => cancel(r.id)} aria-label={`Cancel ${r.customer_name}'s ${clock(r.starts_at)} slot`}>Cancel</button>}
           </li>
         ))}
       </ul>

@@ -26,7 +26,6 @@ create table bookings (
   customer_name text not null,
   starts_at timestamptz not null,
   ends_at timestamptz not null check (ends_at > starts_at),
-  token int,
   status text not null default 'booked'
     check (status in ('booked','serving','done','no_show','cancelled')),
   created_at timestamptz not null default now(),
@@ -41,19 +40,6 @@ create function touch_updated_at() returns trigger language plpgsql as $$
 begin new.updated_at = now(); return new; end $$;
 create trigger bookings_touch before insert or update on bookings
   for each row execute function touch_updated_at();
-
--- token number per business per day (India time)
-create function assign_token() returns trigger language plpgsql as $$
-declare d date := (new.starts_at at time zone 'Asia/Kolkata')::date;
-begin
-  perform pg_advisory_xact_lock(hashtext(new.business_id::text || d::text));
-  select coalesce(max(token), 0) + 1 into new.token from bookings
-   where business_id = new.business_id
-     and (starts_at at time zone 'Asia/Kolkata')::date = d;
-  return new;
-end $$;
-create trigger bookings_token before insert on bookings
-  for each row execute function assign_token();
 
 -- DEMO ONLY: anyone with the anon key can read and change bookings
 alter table businesses enable row level security;

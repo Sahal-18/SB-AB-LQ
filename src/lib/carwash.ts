@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 export type Washer = { id: string; name: string }
 export type Service = { id: string; name: string; duration_min: number; price: number }
 export type Wash = { id: string; staff_id: string; customer_name: string; starts_at: string
-  ends_at: string; booked_start: string | null; status: string; token: number }
+  ends_at: string; booked_start: string | null; status: string }
 
 export const day = (i = 0) => new Date(Date.now() + i * 86400000)
   .toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
