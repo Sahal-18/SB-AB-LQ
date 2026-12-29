@@ -17,15 +17,12 @@ export default function Layout({ children, name }: { children: ReactNode; name?:
   const [signedIn, setSignedIn] = useState(false)
   useBookingReminders()
   const delays = useDelayNotice()
+  const late = Math.max(0, ...Object.values(delays))
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_, session) => setSignedIn(!!session))
     return () => data.subscription.unsubscribe()
   }, [])
-
-  {Object.values(delays).some(m => m > 0) && (
-    <p role="status">Your booking is running about {Math.max(...Object.values(delays))} min late.</p>
-  )}
 
   return (
     <div className="sb-app">
@@ -41,6 +38,11 @@ export default function Layout({ children, name }: { children: ReactNode; name?:
         </nav>
       </header>
       <PendingSync />
+      {late > 0 && (
+        <p role="status" style={{ margin: 0, padding: '12px 16px', background: '#fef3c7', color: '#92400e', textAlign: 'center', fontWeight: 600 }}>
+          Your booking is running about {late} min late.
+        </p>
+      )}
       {signedIn && <TurnAlert />}
       <div className="sb-body">{view === 'settings' ? <Settings /> : children}</div>
       <footer className="sb-footer">SlotBook. Book your slot and arrive just in time.</footer>
