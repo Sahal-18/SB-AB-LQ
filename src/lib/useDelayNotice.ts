@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { notify } from '../lib/reminders'
 import { getMyBookings } from './myBookings'
 
-type Row = { id: string; delay_min: number; delay_notice: boolean; status: string }
+type Row = { id: string; starts_at: string; delay_min: number; delay_notice: boolean; status: string }
 
 // Returns { bookingId: minutes late } and notifies the next person in line
 export function useDelayNotice() {
@@ -18,14 +18,16 @@ export function useDelayNotice() {
       const key = `delay-${row.id}-${late}`
       if (!row.delay_notice || !late || localStorage.getItem(key)) return
       localStorage.setItem(key, '1')
-      void notify('Running late', `You're next, but we're about ${late} min behind.`, key)
+      const expected = new Date(Date.parse(row.starts_at) + late * 60000)
+        .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
+      void notify('Running late', `You're next, about ${late} min behind. Expected at ${expected}.`, key)
     }
 
     async function check() {
       const ids = getMyBookings().map(b => b.id)
       if (!ids.length) return
       const { data } = await supabase.from('bookings')
-        .select('id, delay_min, delay_notice, status').in('id', ids)
+        .select('id, starts_at, delay_min, delay_notice, status').in('id', ids)
       data?.forEach(apply)
     }
 
