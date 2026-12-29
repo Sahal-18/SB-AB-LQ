@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
-import { useCarWash, day, clock } from '../lib/carWash'
+import { useCarWash, day, clock } from '../lib/carwash'
 import './queue.css'
 
 export default function CarWashShop({ businessId }: { businessId: string }) {
