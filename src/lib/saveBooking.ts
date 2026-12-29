@@ -31,7 +31,6 @@ export async function saveBooking(
     businessName: meta.businessName,
     serviceName: meta.serviceName,
     starts_at: booking.starts_at,
-    token: 0,
     customerName: booking.customer_name,
     status: 'booked',
     queued: true,

@@ -16,7 +16,7 @@ export const SHOP_TYPES: Record<ShopType, Look> = {
     presets: [['Haircut', 30, 200], ['Beard trim', 15, 100], ['Facial', 45, 600], ['Hair colour', 60, 900]]
   },
   clinic: {
-    title: 'Clinic', tagline: 'Tokens and patient visits',
+    title: 'Clinic', tagline: 'Time slots and patient visits',
     color: '#1d5fa8', customer: 'Patient name', bookingsTab: 'Patients',
     presets: [['Consultation', 15, 300], ['Follow-up', 10, 150], ['Dental cleaning', 30, 800], ['Vaccination', 10, 500]]
   },
