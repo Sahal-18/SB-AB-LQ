@@ -6,8 +6,7 @@ import { lunchBreak } from '../lib/breakTime'
 
 
 
-
-type Service = { id: string; name: string; duration_min: number; min_min: number | null; max_min: number | null }
+type Service = { id: string; name: string; duration_min: number }
 type Taken = { starts_at: string; ends_at: string }
 type Slot = { start: number; end: number; state: 'available' | 'booked' | 'over' | 'waiting' | 'break' }
 
@@ -29,7 +28,7 @@ export default function ShopSlots({ businessId }: { businessId: string }) {
   useEffect(() => {
     void supabase.from('businesses').select('open_time, close_time, type')
       .eq('id', businessId).single().then(({ data }) => { if (data) setHours(data) })
-    void supabase.from('services').select('id, name, duration_min, min_min, max_min')
+    void supabase.from('services').select('id, name, duration_min')
       .eq('business_id', businessId).order('name').then(({ data }) => {
         setServices(data ?? [])
         setServiceId(data?.[0]?.id ?? '')
