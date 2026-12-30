@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { supabase } from '../lib/supabase'
 import { useCarWash, day, at, clock } from '../lib/carwash'
 import ProgressBar from '../components/ProgressBar'
@@ -17,17 +17,11 @@ export default function CarWashBooking({ businessId, serviceId, onBack, salon }:
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const [skilled, setSkilled] = useState<string[]>([])
   const { hours, washers, services, washes, error, load } = useCarWash(businessId, date)
 
-  useEffect(() => {
-    void supabase.from('staff_services').select('staff_id').eq('service_id', serviceId)
-      .then(({ data }) => setSkilled((data ?? []).map(k => k.staff_id)))
-  }, [serviceId])
-
   // salon: only staff who do this service
-  const team = salon ? washers.filter(w => skilled.includes(w.id)) : washers
-
+ const team = salon ? washers.filter(w => w.service_ids.includes(serviceId)) : washers
+ 
   const back = <button type="button" className="cw-back" onClick={onBack}>← Back</button>
   const service = services.find(s => s.id === serviceId)
   if (!hours || !service) return <main className="cw">{back}<p>{error || 'Loading…'}</p></main>
