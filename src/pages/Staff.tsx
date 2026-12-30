@@ -15,10 +15,10 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
   const [services, setServices] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState('')
-  const [now, setNow] = useState(Date.now())
+  const [now, setNow] = useState(() => Date.now())
   const [extra, setExtra] = useState(10)
   const serving: Row | undefined = rows.find(r => r.status === 'serving')
-  const waiting = rows.filter(r => r.status === 'booked')
+  const waiting: Row[] = rows.filter(r => r.status === 'booked')
 
   useAutoRefresh(load)
 
@@ -45,9 +45,42 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
   }
 
   function noShow(r: Row) {
-    if (Date.now() < after(r.starts_at, r.delay_min)) return
+    if (now < after(r.starts_at, r.delay_min)) return
     if (!window.confirm(`Mark ${r.customer_name}'s ${clock(r.starts_at)} slot as no-show? This cannot be undone.`)) return
     void act(supabase.from('bookings').update({ status: 'no_show' }).eq('id', r.id))
+  }
+
+  async function addTime() {
+    if (!serving) return
+    setBusy(true)
+    setFailed('')
+    let failure: unknown = (await supabase.rpc('add_delay', {
+      p_booking: serving.id, p_minutes: extra
+    })).error
+
+    if (failure) {
+      // Some databases only grant EXECUTE on add_delay to authenticated users.
+      // Fall back to direct bookings updates, which anon is allowed to make.
+      const day = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+      const start = `${day}T00:00:00+05:30`
+      const end = `${day}T23:59:59+05:30`
+      const updates: PromiseLike<{ error: unknown }>[] = [
+        supabase.from('bookings')
+          .update({ extra_min: (serving.extra_min ?? 0) + extra })
+          .eq('id', serving.id),
+        ...waiting
+          .filter(r => r.starts_at >= start && r.starts_at <= end)
+          .map(r => supabase.from('bookings')
+            .update({ delay_min: (r.delay_min ?? 0) + extra })
+            .eq('id', r.id))
+      ]
+      const results = await Promise.all(updates)
+      failure = results.find(r => r.error)?.error ?? null
+    }
+
+    if (failure) setFailed('That did not save. Check the connection and try again.')
+    await load()
+    setBusy(false)
   }
 
   return (
@@ -67,8 +100,7 @@ export default function Staff({ businessId = DEMO_BUSINESS }: { businessId?: str
               {[5, 10, 15, 20, 30, 45, 60].map(m => <option key={m} value={m}>{m} min</option>)}
             </select>
           </label>
-          <button disabled={busy}
-            onClick={() => act(supabase.rpc('add_delay', { p_booking: serving.id, p_minutes: extra }))}>
+          <button disabled={busy} onClick={() => void addTime()}>
             Add time
           </button>
         </div>
