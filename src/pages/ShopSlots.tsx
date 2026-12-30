@@ -44,7 +44,7 @@ export default function ShopSlots({ businessId }: { businessId: string }) {
     setTaken(data ?? [])
   }, [businessId, date])
 const loadServices = useCallback(async () => {
-  const { data } = await supabase.from('services').select('id, name, duration_min, min_min, max_min')
+  const { data } = await supabase.from('services').select('id, name, duration_min')
     .eq('business_id', businessId).order('name')
   const list: Service[] = data ?? []
   setServices(list)

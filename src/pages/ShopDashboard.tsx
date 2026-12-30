@@ -36,13 +36,13 @@ function Services({ businessId, example }: { businessId: string; example: string
     e.preventDefault()
     const form = e.currentTarget
     const f = new FormData(form)
-    const from = Number(f.get('priceFrom'))
-    const to = Number(f.get('priceTo'))
-    if (to < from) return setError('Maximum price cannot be less than minimum price.')
+    const price = Number(f.get('price'))
 
     const { error } = await supabase.from('services').insert({
-      business_id: businessId, name: String(f.get('name')).trim(),
-      duration_min: Number(f.get('minutes')), price: from, price_max: to
+      business_id: businessId,
+      name: String(f.get('name')).trim(),
+      duration_min: Number(f.get('minutes')),
+      price,
     })
     setError(error?.message ?? '')
     if (!error) form.reset()
@@ -61,7 +61,7 @@ function Services({ businessId, example }: { businessId: string; example: string
       <form onSubmit={add}>
         <label>Service name<input name="name" placeholder={example} pattern=".*\S.*" required /></label>
         <label>Minutes<input name="minutes" type="number" min="5" required /></label>
-        <label>Price (₹)<input name="priceFrom" type="number" min="0" required /></label>
+        <label>Price<input name="price" type="number" min="0" required /></label>
         <button>Add service</button>
       </form>
       {error && <p role="alert">{error}</p>}
