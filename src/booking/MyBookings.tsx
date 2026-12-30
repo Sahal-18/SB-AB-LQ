@@ -3,19 +3,21 @@ import { supabase } from '../lib/supabase';
 import { getMyBookings, markBookingSynced, type MyBooking } from '../lib/myBookings';
 import CancelButton from './CancelButton';
 import RescheduleButton from './RescheduleButton';
-interface Row { id: string; status: string; starts_at: string; ends_at: string }
+interface Row { id: string; status: string; starts_at: string; ends_at: string; delay_min?: number | null }
 
 interface Saved {
   id: string; business_id: string; starts_at: string; ends_at: string; status: string; customer_name: string;
+  delay_min?: number | null;
   businesses: { name: string }; services: { name: string };
 }
 
-type Item = MyBooking & { status: string; customerName: string; endsAt?: string };
+type Item = MyBooking & { status: string; customerName: string; endsAt?: string; delayMin?: number };
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
+const after = (iso: string, delay = 0) => new Date(Date.parse(iso) + delay * 60000).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
 
 // past once cancelled, done, missed, or the slot's end time has gone
 const isPast = (b: Item) =>
@@ -48,15 +50,15 @@ function Queue({ mine }: { mine: MyBooking }) {
       const end = new Date(start);
       end.setDate(end.getDate() + 1);
       const { data, error } = await supabase.from('bookings')
-        .select('id, status, starts_at, ends_at')
+        .select('id, status, starts_at, ends_at, delay_min')
         .eq('business_id', mine.business_id)
         .gte('starts_at', start.toISOString()).lt('starts_at', end.toISOString())
         .order('starts_at');
       if (!live) return;
       setError(error ? 'Could not update. Check your connection.' : '');
       if (data) {
-        setRows(data);
-        const me = data.find((r) => r.id === mine.id);
+        setRows(data as Row[]);
+        const me = (data as Row[]).find((r) => r.id === mine.id);
         if (me) markBookingSynced(mine.id, me.status);
       }
     }
@@ -90,6 +92,7 @@ function Queue({ mine }: { mine: MyBooking }) {
   const serving = rows.find((r) => r.status === 'serving');
   const today = new Date(mine.starts_at).toDateString() === new Date().toDateString();
   const upcoming = me?.status === 'booked' && Date.parse(me.starts_at) > Date.now();
+  const delay = me?.status === 'booked' ? (me.delay_min ?? 0) : 0;
 
   let text = 'This booking no longer exists.';
   if (me?.status === 'done') text = 'Visit completed.';
@@ -110,6 +113,12 @@ function Queue({ mine }: { mine: MyBooking }) {
   return (
     <>
       <p className="sb-card" role="status">{text}</p>
+      {delay > 0 && (
+        <p className="sb-card" role="status" style={{ color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca' }}>
+          <strong>Delayed by {delay} min.</strong>
+          <span>Expected around {after(me!.starts_at, delay)}.</span>
+        </p>
+      )}
       {upcoming && <CancelButton bookingId={mine.id} businessId={mine.business_id} startsAt={mine.starts_at} />}
       <p role="alert">{error}</p>
     </>
@@ -143,7 +152,7 @@ export default function MyBookings({ onBack }: { onBack: () => void }) {
       if (!auth.session) return setMessage('Sign in to see your bookings.');
 
       const { data, error } = await supabase.from('bookings')
-        .select('id, business_id, starts_at, ends_at, status, customer_name, businesses(name), services(name)')
+        .select('id, business_id, starts_at, ends_at, status, customer_name, delay_min, businesses(name), services(name)')
         .eq('user_id', auth.session.user.id)
         .order('starts_at', { ascending: false });
       if (error) {

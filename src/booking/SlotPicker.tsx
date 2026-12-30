@@ -6,6 +6,8 @@ import { downloadIcs } from '../lib/ics';
 import type { Business, Service } from '../lib/types';
 import { enableReminders } from '../lib/push';
 import ProgressBar from '../components/ProgressBar';
+import { lunchBreak } from '../lib/breakTime';
+
 interface Props { business: Business; service: Service; onBack: () => void }
 type Slot = ReturnType<typeof makeSlots>[number];
 
@@ -106,7 +108,12 @@ export default function SlotPicker({ business, service, onBack }: Props) {
     );
   }
 
-  const slots = booked ? makeSlots(day, business.open_time, business.close_time, service.duration_min, booked) : [];
+  const lunch = lunchBreak(day.toLocaleDateString('en-CA'));
+  const slots = booked
+    ? makeSlots(day, business.open_time, business.close_time, service.duration_min, [...booked, lunch])
+    : [];
+  const isLunch = (s: Slot) =>
+    s.start.getTime() < Date.parse(lunch.ends_at) && s.end.getTime() > Date.parse(lunch.starts_at);
 
   return (
     <main className="sb">
@@ -128,7 +135,9 @@ export default function SlotPicker({ business, service, onBack }: Props) {
         {slots.map((s) => (
           <button key={s.start.getTime()} type="button" disabled={s.taken}
             aria-pressed={slot?.start.getTime() === s.start.getTime()}
-            onClick={() => setSlot(s)}>{timeName(s.start)}{s.taken && ' (booked)'}</button>
+            onClick={() => setSlot(s)}>
+            {timeName(s.start)}{isLunch(s) ? ' (lunch)' : s.taken ? ' (booked)' : ''}
+          </button>
         ))}
       </div>
       {booked && !slots.length && <p>No slots left on this day.</p>}
