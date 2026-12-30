@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-export type Washer = { id: string; name: string }
+export type Washer = { id: string; name: string; service_ids: string[] }
 export type Service = { id: string; name: string; duration_min: number; price: number }
-export type Wash = { id: string; staff_id: string; customer_name: string; starts_at: string
-  ends_at: string; booked_start: string | null; status: string }
+export type Wash = {
+  id: string
+  token: number
+  staff_id: string
+  customer_name: string
+  starts_at: string
+  ends_at: string
+  booked_start: string | null
+  status: string
+  called_at: string | null
+  call_reply: 'coming' | 'later' | null
+}
 
 export const day = (i = 0) => new Date(Date.now() + i * 86400000)
   .toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
@@ -12,6 +22,7 @@ export const at = (date: string, time: string) => Date.parse(`${date}T${time}+05
 export const clock = (t: number | string) => new Date(t)
   .toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })
 
+  
 export function useCarWash(businessId: string, date: string) {
   const [hours, setHours] = useState<{ name: string; open_time: string; close_time: string }>()
   const [washers, setWashers] = useState<Washer[]>([])
@@ -22,7 +33,7 @@ export function useCarWash(businessId: string, date: string) {
   const load = useCallback(async () => {
     const [shop, staff, list, booked] = await Promise.all([
       supabase.from('businesses').select('name, open_time, close_time').eq('id', businessId).single(),
-      supabase.from('staff').select('id, name').eq('business_id', businessId).eq('active', true).order('name'),
+      supabase.from('staff').select('id, name, service_ids').eq('business_id', businessId).eq('active', true).order('name'),
       supabase.from('services').select('id, name, duration_min, price').eq('business_id', businessId),
       supabase.from('bookings').select('*').eq('business_id', businessId)
         .not('status', 'in', '(cancelled,no_show)')

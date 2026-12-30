@@ -30,12 +30,13 @@ export default function BookingFlow() {
   let screen;
   if (mine) {
     screen = <MyBookings onBack={() => setMine(false)} />;
-    } else if (!business) {
+  } else if (!business) {
     screen = <BusinessList category={category!} onSelect={setBusiness} onBack={() => setCategory(null)} />;
   } else if (!service) {
     screen = <ServiceList business={business} onSelect={setService} onBack={() => setBusiness(null)} />;
-  } else if (business.type === 'carwash') {
-    screen = <CarWashBooking businessId={business.id} serviceId={service.id} onBack={() => setService(null)} />;
+  } else if (business.type === 'carwash' || business.type === 'salon') {
+    screen = <CarWashBooking businessId={business.id} serviceId={service.id}
+      salon={business.type === 'salon'} onBack={() => setService(null)} />;
   } else {
     screen = <SlotPicker business={business} service={service} onBack={() => setService(null)} />;
   }

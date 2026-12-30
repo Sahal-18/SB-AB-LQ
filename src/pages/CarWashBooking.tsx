@@ -9,9 +9,9 @@ const round = (t: number) => Math.ceil(t / 300000) * 300000
 const label = (d: string) => new Date(`${d}T12:00:00+05:30`)
   .toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
-type Props = { businessId: string; serviceId: string; onBack: () => void }
+type Props = { businessId: string; serviceId: string; onBack: () => void; salon?: boolean }
 
-export default function CarWashBooking({ businessId, serviceId, onBack }: Props) {
+export default function CarWashBooking({ businessId, serviceId, onBack, salon }: Props) {
   const [date, setDate] = useState(day())
   const [start, setStart] = useState(0)
   const [message, setMessage] = useState('')
@@ -19,6 +19,9 @@ export default function CarWashBooking({ businessId, serviceId, onBack }: Props)
   const [done, setDone] = useState(false)
   const { hours, washers, services, washes, error, load } = useCarWash(businessId, date)
 
+  // salon: only staff who do this service
+ const team = salon ? washers.filter(w => w.service_ids.includes(serviceId)) : washers
+ 
   const back = <button type="button" className="cw-back" onClick={onBack}>← Back</button>
   const service = services.find(s => s.id === serviceId)
   if (!hours || !service) return <main className="cw">{back}<p>{error || 'Loading…'}</p></main>
@@ -32,21 +35,20 @@ export default function CarWashBooking({ businessId, serviceId, onBack }: Props)
   const taken = (id: string, t: number) => washes.some(w => w.staff_id === id &&
     overlaps(t, t + length, Date.parse(w.starts_at), Date.parse(w.ends_at)))
   const fits = (t: number) => t + length <= close &&
-    !overlaps(t, t + length, breakStart, breakEnd) && washers.some(w => !taken(w.id, t))
+    !overlaps(t, t + length, breakStart, breakEnd) && team.some(w => !taken(w.id, t))
 
-  // times when a washer finishes a car
+  // times when someone finishes
   const ends = washes.map(w => round(Date.parse(w.ends_at))).sort((a, b) => a - b)
 
   const slots: { from: number; free: boolean }[] = []
   let t = open
-  while (washers.length && t + length <= close) {
+  while (team.length && t + length <= close) {
     if (overlaps(t, t + length, breakStart, breakEnd)) {
       t = breakEnd
       continue
     }
     const free = fits(t)
     slots.push({ from: t, free })
-    // if full, a washer may become free before the next slot
     const sooner = free ? undefined : ends.find(e => e > t && e < t + length && fits(e))
     t = sooner ?? t + length
   }
