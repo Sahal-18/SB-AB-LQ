@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import MyBookings from './MyBookings';
 import CategoryHome from './CategoryHome';
 import BusinessList from './BusinessList';
@@ -9,9 +9,14 @@ import './booking.css';
 import type { Business, Service } from '../lib/types';
 
 export default function BookingFlow() {
-  const [category, setCategory] = useState<string | null>(null);
-  const [business, setBusiness] = useState<Business | null>(null);
+  // the shop a visitor chose before logging in
+  const [picked] = useState<Business | null>(
+    () => JSON.parse(sessionStorage.getItem('pickedShop') ?? 'null'));
+  const [category, setCategory] = useState<string | null>(picked?.type ?? null);
+  const [business, setBusiness] = useState<Business | null>(picked);
   const [service, setService] = useState<Service | null>(null);
+
+  useEffect(() => { sessionStorage.removeItem('pickedShop'); }, []);
 
   // a push notification opens /queue
   const [mine, setMine] = useState(() =>
